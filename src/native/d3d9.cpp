@@ -1323,6 +1323,16 @@ M(IDirect3D9, CheckDeviceFormat) {
     }
     Return(c, uint32_t(hr), 7);
 }
+// SetLOD in the guest's level numbers (host level = guest level - skip), kept below the host's level count: DXVK
+// 1.9.2 does not clamp it, and a view past the last level crashed the Mali and Adreno drivers (#31, #33)
+template <class T>
+void SetLodImpl(Ctx* c) {
+    auto* t = Host<T>(Arg(c, 0));
+    const TexAdapt* a = AdaptOf(t);
+    const DWORD skip = a ? a->skip : 0, levels = t->GetLevelCount(), lod = Arg(c, 1);
+    const DWORD host_lod = std::min<DWORD>(lod > skip ? lod - skip : 0, levels ? levels - 1 : 0);
+    Return(c, uint32_t(t->SetLOD(host_lod) + skip), 2);
+}
 M(IDirect3DTexture9, GetLevelCount) {
     auto* t = Host<IDirect3DTexture9>(Arg(c, 0));
     const TexAdapt* a = AdaptOf(t);

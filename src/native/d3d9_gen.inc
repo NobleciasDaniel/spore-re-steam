@@ -493,7 +493,7 @@ static void h_IDirect3DBaseTexture9_SetPriority(Ctx* c) { auto r = Host<IDirect3
 static void h_IDirect3DBaseTexture9_GetPriority(Ctx* c) { auto r = Host<IDirect3DBaseTexture9>(Arg(c, 0))->GetPriority();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DBaseTexture9_PreLoad(Ctx* c) { Host<IDirect3DBaseTexture9>(Arg(c, 0))->PreLoad();  Return(c, 0, 1); }
 static void h_IDirect3DBaseTexture9_GetType(Ctx* c) { auto r = Host<IDirect3DBaseTexture9>(Arg(c, 0))->GetType();  Return(c, (uint32_t)r, 1); }
-static void h_IDirect3DBaseTexture9_SetLOD(Ctx* c) { auto r = Host<IDirect3DBaseTexture9>(Arg(c, 0))->SetLOD((DWORD)Arg(c, 1));  Return(c, (uint32_t)r, 2); }
+static void h_IDirect3DBaseTexture9_SetLOD(Ctx* c) { SetLodImpl<IDirect3DBaseTexture9>(c); }
 static void h_IDirect3DBaseTexture9_GetLOD(Ctx* c) { auto r = Host<IDirect3DBaseTexture9>(Arg(c, 0))->GetLOD();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DBaseTexture9_GetLevelCount(Ctx* c) { auto r = Host<IDirect3DBaseTexture9>(Arg(c, 0))->GetLevelCount();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DBaseTexture9_SetAutoGenFilterType(Ctx* c) { auto r = Host<IDirect3DBaseTexture9>(Arg(c, 0))->SetAutoGenFilterType((D3DTEXTUREFILTERTYPE)Arg(c, 1));  Return(c, (uint32_t)r, 2); }
@@ -530,7 +530,7 @@ static void h_IDirect3DTexture9_SetPriority(Ctx* c) { auto r = Host<IDirect3DTex
 static void h_IDirect3DTexture9_GetPriority(Ctx* c) { auto r = Host<IDirect3DTexture9>(Arg(c, 0))->GetPriority();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DTexture9_PreLoad(Ctx* c) { Host<IDirect3DTexture9>(Arg(c, 0))->PreLoad();  Return(c, 0, 1); }
 static void h_IDirect3DTexture9_GetType(Ctx* c) { auto r = Host<IDirect3DTexture9>(Arg(c, 0))->GetType();  Return(c, (uint32_t)r, 1); }
-static void h_IDirect3DTexture9_SetLOD(Ctx* c) { auto r = Host<IDirect3DTexture9>(Arg(c, 0))->SetLOD((DWORD)Arg(c, 1));  Return(c, (uint32_t)r, 2); }
+static void h_IDirect3DTexture9_SetLOD(Ctx* c) { SetLodImpl<IDirect3DTexture9>(c); }
 static void h_IDirect3DTexture9_GetLOD(Ctx* c) { auto r = Host<IDirect3DTexture9>(Arg(c, 0))->GetLOD();  Return(c, (uint32_t)r, 1); }
 void Manual_IDirect3DTexture9_GetLevelCount(Ctx* c);
 static void h_IDirect3DTexture9_GetLevelCount(Ctx* c) { Manual_IDirect3DTexture9_GetLevelCount(c); }
@@ -582,7 +582,7 @@ static void h_IDirect3DCubeTexture9_SetPriority(Ctx* c) { auto r = Host<IDirect3
 static void h_IDirect3DCubeTexture9_GetPriority(Ctx* c) { auto r = Host<IDirect3DCubeTexture9>(Arg(c, 0))->GetPriority();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DCubeTexture9_PreLoad(Ctx* c) { Host<IDirect3DCubeTexture9>(Arg(c, 0))->PreLoad();  Return(c, 0, 1); }
 static void h_IDirect3DCubeTexture9_GetType(Ctx* c) { auto r = Host<IDirect3DCubeTexture9>(Arg(c, 0))->GetType();  Return(c, (uint32_t)r, 1); }
-static void h_IDirect3DCubeTexture9_SetLOD(Ctx* c) { auto r = Host<IDirect3DCubeTexture9>(Arg(c, 0))->SetLOD((DWORD)Arg(c, 1));  Return(c, (uint32_t)r, 2); }
+static void h_IDirect3DCubeTexture9_SetLOD(Ctx* c) { SetLodImpl<IDirect3DCubeTexture9>(c); }
 static void h_IDirect3DCubeTexture9_GetLOD(Ctx* c) { auto r = Host<IDirect3DCubeTexture9>(Arg(c, 0))->GetLOD();  Return(c, (uint32_t)r, 1); }
 void Manual_IDirect3DCubeTexture9_GetLevelCount(Ctx* c);
 static void h_IDirect3DCubeTexture9_GetLevelCount(Ctx* c) { Manual_IDirect3DCubeTexture9_GetLevelCount(c); }
@@ -634,7 +634,7 @@ static void h_IDirect3DVolumeTexture9_SetPriority(Ctx* c) { auto r = Host<IDirec
 static void h_IDirect3DVolumeTexture9_GetPriority(Ctx* c) { auto r = Host<IDirect3DVolumeTexture9>(Arg(c, 0))->GetPriority();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DVolumeTexture9_PreLoad(Ctx* c) { Host<IDirect3DVolumeTexture9>(Arg(c, 0))->PreLoad();  Return(c, 0, 1); }
 static void h_IDirect3DVolumeTexture9_GetType(Ctx* c) { auto r = Host<IDirect3DVolumeTexture9>(Arg(c, 0))->GetType();  Return(c, (uint32_t)r, 1); }
-static void h_IDirect3DVolumeTexture9_SetLOD(Ctx* c) { auto r = Host<IDirect3DVolumeTexture9>(Arg(c, 0))->SetLOD((DWORD)Arg(c, 1));  Return(c, (uint32_t)r, 2); }
+static void h_IDirect3DVolumeTexture9_SetLOD(Ctx* c) { SetLodImpl<IDirect3DVolumeTexture9>(c); }
 static void h_IDirect3DVolumeTexture9_GetLOD(Ctx* c) { auto r = Host<IDirect3DVolumeTexture9>(Arg(c, 0))->GetLOD();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DVolumeTexture9_GetLevelCount(Ctx* c) { auto r = Host<IDirect3DVolumeTexture9>(Arg(c, 0))->GetLevelCount();  Return(c, (uint32_t)r, 1); }
 static void h_IDirect3DVolumeTexture9_SetAutoGenFilterType(Ctx* c) { auto r = Host<IDirect3DVolumeTexture9>(Arg(c, 0))->SetAutoGenFilterType((D3DTEXTUREFILTERTYPE)Arg(c, 1));  Return(c, (uint32_t)r, 2); }
