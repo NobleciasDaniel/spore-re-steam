@@ -6,7 +6,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PRIVATE=${SPORE_PRIVATE_ROOT:-"$HOME/Developer/spore-private"}
 usage() {
     cat <<'HELP'
-Usage: scripts/download-steam.sh [--help | --bootstrap | --metadata | --session | --download APP_ID | --download-depot 17440 17442]
+Usage: scripts/download-steam.sh [--help | --bootstrap | --metadata | --session | --download APP_ID | --download-depot 17440 17442 | --download-ga-legacy]
 
 --bootstrap       Install the official macOS SteamCMD bootstrap outside the repository.
 --metadata        Query public app/depot metadata anonymously; no game download.
@@ -16,10 +16,13 @@ Usage: scripts/download-steam.sh [--help | --bootstrap | --metadata | --session 
 --download-depot APP DEPOT
                   Fetch only the verified C&C pair 17440/17442, pinned public manifest.
                   Refresh --metadata first; no arbitrary app/depot/manifest is accepted.
+--download-ga-legacy
+                  Request only *.exe from the pinned historical GA candidate, separately.
+                  Availability, protection and runtime compatibility remain unverified.
 
 Environment: SPORE_PRIVATE_ROOT (default ~/Developer/spore-private), STEAMCMD
 (path to an installed official client), SPORE_STEAM_MIN_FREE_GIB (default 15 for
-full apps, 1 for the 98 MB C&C depot).
+full apps, 1 for the 98 MB C&C depot, at least 4 for the historical GA candidate).
 Passwords and Steam Guard codes must ONLY be entered at the official client prompt.
 Do not run authenticated modes through logging, screen recording, tee, or an agent PTY.
 HELP
@@ -37,6 +40,13 @@ case "$mode" in
         depot=17442
         # Confirmed by Valve's public app_info_print 17440 on 2026-12-03.
         manifest=3892096300264012694
+        ;;
+    --download-ga-legacy) [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+        app=24720
+        depot=24721
+        # Maintainer-published candidate, not an assertion of Valve availability or compatibility:
+        # https://launcherkit.sporecommunity.com/support/game-versions
+        manifest=7407510787032991484
         ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -166,9 +176,10 @@ HELP
     exec "$CLIENT" +@sSteamCmdForcePlatformType windows
 fi
 default_min_gib=15
-if [ "$mode" = --download-depot ]; then
+if [ "$mode" = --download-depot ] || [ "$mode" = --download-ga-legacy ]; then
     install="$PRIVATE/steam/depots/$app/$depot/$manifest"
     default_min_gib=1
+    if [ "$mode" = --download-ga-legacy ]; then default_min_gib=4; fi
 else
     install="$PRIVATE/steam/apps/$app"
 fi
@@ -177,10 +188,16 @@ if [ -e "$seal" ] || [ -L "$seal" ]; then
     fail 'This installation was inventoried and sealed. Use a new SPORE_PRIVATE_ROOT snapshot for further downloads.'
 fi
 check_destinations "$install"
+if [ "$mode" = --download-ga-legacy ]; then
+    check_destinations "$install.download-scope.json"
+fi
 check_tree_links "$install"
 min_gib=${SPORE_STEAM_MIN_FREE_GIB:-$default_min_gib}
 case "$min_gib" in ''|*[!0-9]*) fail 'SPORE_STEAM_MIN_FREE_GIB must be a positive integer.' ;; esac
 [ "$min_gib" -gt 0 ] || fail 'Minimum free space must be positive.'
+if [ "$mode" = --download-ga-legacy ] && [ "$min_gib" -lt 4 ]; then
+    fail 'Historical GA acquisition requires a minimum of 4 GiB; the override may only increase it.'
+fi
 python3 - "$PRIVATE" "$min_gib" <<'PY'
 import shutil, sys
 free = shutil.disk_usage(sys.argv[1]).free / (1024**3)
@@ -189,8 +206,41 @@ if free < minimum:
     sys.exit(f'Only {free:.1f} GiB free; need at least {minimum} GiB for this download workflow.')
 PY
 mkdir -p "$install"
+if [ "$mode" = --download-ga-legacy ]; then
+    # Request provenance outside the depot; this is not a completion/inventory marker.
+    python3 - "$install.download-scope.json" <<'PYSCOPE'
+import json, os, pathlib, sys, tempfile
+path = pathlib.Path(sys.argv[1])
+scope = {'schema': 1, 'app_id': '24720', 'depot_id': '24721',
+         'manifest_id': '7407510787032991484', 'requested_filter': '*.exe',
+         'scope': 'partial-executables-only', 'completion_verified': False,
+         'source': 'https://launcherkit.sporecommunity.com/support/game-versions'}
+fd, temporary = tempfile.mkstemp(prefix='.download-scope-', dir=path.parent)
+try:
+    with os.fdopen(fd, 'w') as stream:
+        json.dump(scope, stream, indent=2)
+        stream.write('\n')
+    try:
+        os.link(temporary, path)  # Publish without overwriting an existing request record.
+    except FileExistsError:
+        try:
+            existing_fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(existing_fd) as stream:
+                existing = json.load(stream)
+        except (OSError, ValueError):
+            sys.exit('Existing historical download scope is unreadable; use a new private snapshot.')
+        if existing != scope:
+            sys.exit('Existing historical download scope differs; use a new private snapshot.')
+finally:
+    if os.path.exists(temporary):
+        os.unlink(temporary)
+PYSCOPE
+fi
 printf 'Selected app: %s. Destination: %s\n' "$app" "$install"
-if [ "$mode" = --download-depot ]; then
+if [ "$mode" = --download-ga-legacy ]; then
+    printf 'Historical candidate depot: %s. Pinned manifest: %s. Availability/protection/compatibility unverified.\n' "$depot" "$manifest"
+    printf 'Partial executable-only request (*.exe); inspect actual contents before drawing conclusions.\n'
+elif [ "$mode" = --download-depot ]; then
     printf 'Depot: %s. Pinned manifest: %s. Refresh --metadata before acquisition.\n' "$depot" "$manifest"
 fi
 printf 'Confirm ownership using --session first. Valve will enforce actual access.\n'
@@ -200,13 +250,23 @@ IFS= read -r account
 case "$account" in ''|*[!a-zA-Z0-9_@.-]*) fail 'Enter only a Steam account name; do not enter a password.' ;; esac
 # No password, guard code, or session token is accepted, saved, or placed in argv.
 # licenses_for_app displays official entitlement information; app_update enforces it.
-if [ "$mode" = --download-depot ]; then
+if [ "$mode" = --download-depot ] || [ "$mode" = --download-ga-legacy ]; then
     # Official help specifies destination as argument five. Zero requests no delta.
     # Do not use force_install_dir: download_depot has its own destination argument.
+    if [ "$mode" = --download-ga-legacy ]; then
+        # Official client variable; not an arbitrary filter supplied by the caller.
+        # Reset after success. On failure the client may quit before the reset runs.
+        exec "$CLIENT" +@sSteamCmdForcePlatformType windows +@ShutdownOnFailedCommand 1 \
+            +login "$account" +licenses_for_app 17390 +licenses_for_app "$app" \
+            +sDepotDownloadFileFilter '*.exe' \
+            +download_depot "$app" "$depot" "$manifest" 0 "$install" \
+            +sDepotDownloadFileFilter '' +quit
+    fi
     exec "$CLIENT" +@sSteamCmdForcePlatformType windows +@ShutdownOnFailedCommand 1 \
         +login "$account" +licenses_for_app 17390 +licenses_for_app "$app" \
+        +sDepotDownloadFileFilter '' \
         +download_depot "$app" "$depot" "$manifest" 0 "$install" +quit
 fi
 exec "$CLIENT" +@sSteamCmdForcePlatformType windows +@ShutdownOnFailedCommand 1 \
     +force_install_dir "$install" +login "$account" +licenses_for_app 17390 \
-    +licenses_for_app "$app" +app_update "$app" validate +quit
+    +licenses_for_app "$app" +sDepotDownloadFileFilter '' +app_update "$app" validate +quit

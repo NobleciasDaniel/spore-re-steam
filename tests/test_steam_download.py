@@ -1,5 +1,6 @@
 """Acquisition guards; synthetic commands only, no account or game content."""
 import errno
+import json
 import os
 import pty
 import select
@@ -23,15 +24,23 @@ class SteamDownloadTests(unittest.TestCase):
                                   text=True, capture_output=True)
 
     def run_pty(self, *args, minimum='100000000', private=None, capture_stderr=False,
-                account=None, expect_client=False):
+                account=None, expect_client=False, free_gib=None):
         """Only a fake client and explicitly fabricated account names are used."""
         with tempfile.TemporaryDirectory() as temp:
             sentinel = Path(temp) / 'client-ran'
             client = Path(temp) / 'fake-steamcmd'
             client.write_text('#!/bin/sh\nprintf \'%s\\n\' "$@" > "' + str(sentinel) + '"\n')
             client.chmod(0o700)
-            env = dict(os.environ, SPORE_PRIVATE_ROOT=str(private or temp),
-                       STEAMCMD=str(client), SPORE_STEAM_MIN_FREE_GIB=minimum)
+            env = dict(os.environ, SPORE_PRIVATE_ROOT=str(private or temp), STEAMCMD=str(client))
+            env.pop('SPORE_STEAM_MIN_FREE_GIB', None)
+            if minimum is not None:
+                env['SPORE_STEAM_MIN_FREE_GIB'] = minimum
+            if free_gib is not None:
+                # Source-only fixture: deterministic free space, with the production guard unchanged.
+                (Path(temp) / 'sitecustomize.py').write_text(
+                    'import shutil\nfrom types import SimpleNamespace\n'
+                    f'shutil.disk_usage = lambda path: SimpleNamespace(free={free_gib} * 1024**3)\n')
+                env['PYTHONPATH'] = temp
             master, slave = pty.openpty()
             try:
                 child = subprocess.Popen(['bash', str(SCRIPT), *args], env=env,
@@ -181,7 +190,8 @@ class SteamDownloadTests(unittest.TestCase):
             self.assertEqual(args, [
                 '+@sSteamCmdForcePlatformType', 'windows', '+@ShutdownOnFailedCommand', '1',
                 '+login', 'synthetic_fixture_account', '+licenses_for_app', '17390',
-                '+licenses_for_app', '17440', '+download_depot', '17440', '17442',
+                '+licenses_for_app', '17440', '+sDepotDownloadFileFilter', '',
+                '+download_depot', '17440', '17442',
                 '3892096300264012694', '0', str(destination), '+quit'])
             self.assertTrue(destination.is_dir())
             self.assertNotIn('+app_update', args)
@@ -200,7 +210,93 @@ class SteamDownloadTests(unittest.TestCase):
                 '+@sSteamCmdForcePlatformType', 'windows', '+@ShutdownOnFailedCommand', '1',
                 '+force_install_dir', str(destination), '+login', 'synthetic_fixture_account',
                 '+licenses_for_app', '17390', '+licenses_for_app', '24720',
-                '+app_update', '24720', 'validate', '+quit'])
+                '+sDepotDownloadFileFilter', '', '+app_update', '24720', 'validate', '+quit'])
+
+    def test_legacy_ga_constructs_exact_isolated_command(self):
+        with tempfile.TemporaryDirectory() as temp:
+            private = Path(temp) / 'private storage'
+            original = private / 'steam/apps/24720/original-fixture'
+            original.parent.mkdir(parents=True)
+            original.write_text('unchanged synthetic original')
+            original.parent.with_suffix('.inventory-sealed').write_text('synthetic seal')
+            code, output, args = self.run_pty('--download-ga-legacy', private=private,
+                                            minimum=None, free_gib=4,
+                                            account='synthetic_fixture_account', expect_client=True)
+            destination = private.resolve() / 'steam/depots/24720/24721/7407510787032991484'
+            self.assertEqual(code, 0, output)
+            self.assertEqual(args, [
+                '+@sSteamCmdForcePlatformType', 'windows', '+@ShutdownOnFailedCommand', '1',
+                '+login', 'synthetic_fixture_account', '+licenses_for_app', '17390',
+                '+licenses_for_app', '24720', '+sDepotDownloadFileFilter', '*.exe',
+                '+download_depot', '24720', '24721', '7407510787032991484', '0',
+                str(destination), '+sDepotDownloadFileFilter', '', '+quit'])
+            self.assertTrue(destination.is_dir())
+            scope = json.loads(destination.with_suffix('.download-scope.json').read_text())
+            self.assertEqual(scope['requested_filter'], '*.exe')
+            self.assertEqual(scope['scope'], 'partial-executables-only')
+            self.assertEqual(scope['manifest_id'], '7407510787032991484')
+            self.assertFalse(scope['completion_verified'])
+            self.assertEqual(original.read_text(), 'unchanged synthetic original')
+            self.assertIn('unverified', output)
+            scope_file = destination.with_suffix('.download-scope.json')
+            before = scope_file.stat().st_mtime_ns
+            code, output, resumed_args = self.run_pty('--download-ga-legacy', private=private,
+                                                    minimum=None, free_gib=4,
+                                                    account='synthetic_fixture_account', expect_client=True)
+            self.assertEqual(code, 0, output)
+            self.assertEqual(resumed_args, args)
+            self.assertEqual(scope_file.stat().st_mtime_ns, before)
+
+    def test_legacy_ga_preserves_mismatching_scope_record(self):
+        with tempfile.TemporaryDirectory() as temp:
+            scope = Path(temp) / 'steam/depots/24720/24721/7407510787032991484.download-scope.json'
+            scope.parent.mkdir(parents=True)
+            scope.write_text('{"scope": "different-fixture"}')
+            code, output = self.run_pty('--download-ga-legacy', private=temp, minimum=None, free_gib=4)
+            self.assertNotEqual(code, 0)
+            self.assertIn('scope differs', output)
+            self.assertEqual(scope.read_text(), '{"scope": "different-fixture"}')
+
+    def test_legacy_ga_rejects_manifest_and_other_extra_arguments(self):
+        for extra in [('7407510787032991484',), ('24720', '24721'),
+                      ('--download', '24720'), ('not-a-password',)]:
+            with self.subTest(extra=extra):
+                result = self.run_script('--download-ga-legacy', *extra)
+                self.assertEqual(result.returncode, 2)
+
+    def test_legacy_ga_requires_four_gib_and_honors_higher_minimum(self):
+        for minimum, free_gib, message in [
+                (None, 3, 'need at least 4 GiB'),
+                ('1', 100, 'requires a minimum of 4 GiB'),
+                ('5', 4, 'need at least 5 GiB')]:
+            with self.subTest(minimum=minimum):
+                code, output = self.run_pty('--download-ga-legacy', minimum=minimum, free_gib=free_gib)
+                self.assertNotEqual(code, 0)
+                self.assertIn(message, output)
+
+    def test_legacy_ga_destination_guards_prevent_client_launch(self):
+        for kind in ('seal', 'dangling-seal', 'symlink', 'nested-link', 'scope-link', 'git'):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temp:
+                destination = Path(temp) / 'steam/depots/24720/24721/7407510787032991484'
+                destination.parent.mkdir(parents=True)
+                if kind == 'seal':
+                    destination.with_suffix('.inventory-sealed').write_text('synthetic seal')
+                elif kind == 'dangling-seal':
+                    destination.with_suffix('.inventory-sealed').symlink_to(Path(temp) / 'missing')
+                elif kind == 'symlink':
+                    destination.symlink_to(ROOT, target_is_directory=True)
+                elif kind == 'nested-link':
+                    destination.mkdir()
+                    (destination / 'DataEP1').symlink_to(ROOT, target_is_directory=True)
+                elif kind == 'scope-link':
+                    destination.with_suffix('.download-scope.json').symlink_to(ROOT / 'README.md')
+                else:
+                    (destination.parent / '.git').mkdir()
+                code, output = self.run_pty('--download-ga-legacy', private=temp)
+                self.assertNotEqual(code, 0)
+                self.assertIn({'seal': 'inventoried and sealed', 'dangling-seal': 'inventoried and sealed',
+                               'symlink': 'Symlink', 'nested-link': 'Symlink', 'scope-link': 'Symlink',
+                               'git': 'Git checkout'}[kind], output)
 
     def test_sealed_depot_snapshot_prevents_client_launch(self):
         for symlink in (False, True):
@@ -261,7 +357,7 @@ class SteamDownloadTests(unittest.TestCase):
 
     def test_authenticated_modes_reject_output_capture(self):
         for args in [('--session',), ('--download', '24720'),
-                     ('--download-depot', '17440', '17442')]:
+                     ('--download-depot', '17440', '17442'), ('--download-ga-legacy',)]:
             with self.subTest(args=args):
                 result = self.run_script(*args, client='/usr/bin/true')
                 self.assertNotEqual(result.returncode, 0)

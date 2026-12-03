@@ -188,6 +188,59 @@ mutable subtrees and destinations reject symlinks or Git checkouts. Do not merge
 unverified contents directly into the sealed GA original; prepare a separate
 combined installation and preserve both downloaded sources.
 
+## Historical Galactic Adventures candidate
+
+The [Spore ModAPI Launcher Kit maintainers](https://launcherkit.sporecommunity.com/support/game-versions)
+publish a Steam console command for the historical GA 3.1.0.22 candidate:
+`download_depot 24720 24721 7407510787032991484`. This is community-maintainer
+provenance for a candidate manifest, not Valve confirmation that it remains
+available, an executable hash, or proof of its protection/runtime behavior.
+The project's wrapper downloads it separately for inspection; it does not follow
+the page's instruction to replace the installed executable.
+
+```sh
+scripts/download-steam.sh --download-ga-legacy
+```
+
+This flag accepts **no arguments**. It fixes the app, depot and manifest above,
+uses delta manifest `0`, and selects:
+
+```text
+$SPORE_PRIVATE_ROOT/steam/depots/24720/24721/7407510787032991484
+```
+
+The official SteamCMD client's help and set/query/reset behavior were inspected
+without login or download. It exposes `sDepotDownloadFileFilter` (no `@` prefix)
+for filename patterns. The legacy command requests `*.exe` before downloading and
+resets the filter to an empty argument before `quit` on success. This requests an
+**executable-only partial snapshot**, avoiding an intentional duplicate download
+of roughly 2 GB of expansion assets. Actual filter effectiveness and transfer
+size remain unverified until the resulting inventory is inspected. Because a
+failed command may terminate before reset, normal full-app and C&C commands now
+explicitly clear this filter before their downloads too; no persistence behavior
+is assumed.
+
+The wrapper keeps a **4 GiB minimum** for this historical workflow while size is
+unverified. `SPORE_STEAM_MIN_FREE_GIB` may raise that minimum but cannot lower it.
+Authentication remains interactive through the official client; Valve must
+authorize access to this specific historical content. A historical manifest
+identifier is not evidence of account access.
+
+A sibling `7407510787032991484.download-scope.json` records the pinned request,
+source URL, partial executable-only scope and `completion_verified: false`.
+It records intent, not successful acquisition. Repeating the identical recipe
+preserves that record; a different or unreadable existing record requires a new
+private snapshot. Symlink/Git-destination guards and the sibling
+`7407510787032991484.inventory-sealed` marker apply as for other depots.
+
+The current sealed GA installation stays separate. Do not prepare this partial
+snapshot as a complete game or replace any original files with it. After an
+authorized download, inventory it privately and inspect executable version,
+SHA-256, PE structure and imports without modification. Matching a version label
+would not establish matching GOG code, absence of protection, or Steam support.
+No historical download, authentication attempt, binary translation or game launch
+was performed while implementing this option.
+
 ## Fallbacks
 
 The tested macOS client makes Linux virtualization unnecessary at present.
@@ -220,14 +273,20 @@ macOS acquisition blocker.
 - Windows platform setting and anonymous live metadata for all three apps: passed.
 - `licenses_for_app`, `app_info_print`, `download_depot`: present in live client help.
 - `bash -n scripts/download-steam.sh`: passed.
-- Twenty-three synthetic CLI/PTY guard tests: passed; no proprietary inputs used.
+- Twenty-eight synthetic CLI/PTY guard tests: passed; no proprietary inputs used.
   This includes redirected stderr, child symlinks, launcher links, disk thresholds,
   invalid minimum values, sealed originals, other Git checkout paths, and a fake
   client that must never run on guard failure. Depot coverage checks the exact
   pinned argv, rejects unreviewed pairs, preserves full-app argv, and blocks sealed
   or symlinked/Git depot destinations.
+  Historical-candidate coverage verifies its fixed manifest, isolated path,
+  executable filter/reset, four-GiB floor, scope-record preservation, and shared
+  authentication/destination guards. Full-app and C&C tests verify the empty filter
+  reset. Disk-boundary fixtures simulate free space; fake clients transfer no data.
 - Owner-operated official authentication and entitlement checks: completed.
 - GA24720 download: completed; installed state/build/depot manifests and private
   file inventory verified as described above; originals sealed.
 - Targeted 17440/17442 authenticated depot download: **pending**.
+- Historical 24720/24721 candidate availability, executable-only transfer and
+  protection/runtime assessment: **not tested**.
 - Steam edition Android runtime/gameplay compatibility: **not established**.
