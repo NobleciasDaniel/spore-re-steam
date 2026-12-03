@@ -207,10 +207,10 @@ def write_json(path, report):
     path = private_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation keeps previous private evidence unchanged.
-    with path.open("x", encoding="utf-8") as stream:
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2, sort_keys=True)
         stream.write("\n")
-    path.chmod(0o600)
 
 
 def seal_acquisition(root, report):
@@ -219,6 +219,8 @@ def seal_acquisition(root, report):
     managed = private_path(os.environ.get("SPORE_PRIVATE_ROOT", "~/Developer/spore-private")) / "steam/apps"
     if root.parent == managed and root.name in APP_IDS:
         marker = root.with_name(root.name + ".inventory-sealed")
+        if marker.is_symlink():
+            raise ValueError("Inventory seal must not be a symlink")
         if not marker.exists():
             write_json(marker, {"schema_version": 1, "inventory": str(private_path(report)),
                                 "note": "Use a new private root for future updates; preserve this original."})

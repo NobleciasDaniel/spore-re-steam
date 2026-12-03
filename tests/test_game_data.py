@@ -65,6 +65,7 @@ class GameDataTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             game.write_json(report, {})
         self.assertTrue(json.loads(report.read_text())["original"])
+        self.assertEqual(report.stat().st_mode & 0o777, 0o600)
 
     def test_prepare_preserves_original_and_rejects_existing_dest(self):
         profiles = self.fixture()
