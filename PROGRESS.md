@@ -54,9 +54,42 @@
   unsupported GA executable as intended; no protected code was transformed.
 - Ghidra 12.2, private native Temurin 25 and built macOS native components now
   export the expected three synthetic PE32 functions using real Ghidra APIs.
-- Ubuntu source-only CI passed. Hosted macOS remains queued; local macOS tests
-  and real build-tool/dependency checks have completed.
+- Ubuntu source-only CI passed. Run 47154751605 later ended with macOS cancelled
+  because no hosted ARM64 runner could be acquired; local macOS tests and real
+  build-tool/dependency checks have completed. This was a runner-capacity failure,
+  not a reported macOS test assertion failure.
 - Latest full local source suite: 83 tests passed. Host CPU independently
   confirmed as Apple M4 Max; private environment-version report recorded.
 - Added whitelisted C&C depot-only acquisition to avoid downloading the older
   duplicated base; 23 acquisition tests include exact official argument checks.
+
+## Steam-only follow-up
+
+- The owner explicitly rejected changing editions. Updated PLAN.md to retain
+  Steam acquisition/protection as the active route, with existing GOG support
+  only a regression constraint.
+- Source audit identified missing runtime code invalidation, direct-call checks,
+  real DLL loading and client integration. Recorded proposed tests separately
+  from executed evidence in AUTH_PRESERVING_ARCHITECTURE.md.
+- Confirmed official Android ARM64 Steamworks libraries and Proton's real-client
+  bridge, while documenting the Steam Frame/SteamOS host requirement. Reviewed a
+  community Android runtime's public source, including authentication-file readers
+  and launcher integrity changes that prevent using it unchanged under this brief.
+  No community launcher or installer was executed. See STEAM_RUNTIME_OPTIONS.md.
+- Identified a concrete historical Steam GA manifest from ModAPI maintainers.
+  Their source distinguishes the 2017 executable from the Steam 2024 protected
+  build; no historical hash or compatibility claim is accepted without an actual
+  Valve-authorized download and private inspection. See STEAM_BUILD_OPTIONS.md.
+- Added --download-ga-legacy with a fixed candidate manifest and official *.exe
+  file filter, separate private partial snapshot, request provenance, seal checks
+  and explicit filter reset for subsequent workflows. No historical content has
+  been acquired yet. Official client help/filter configuration was verified
+  without authentication; actual filtered transfer remains pending.
+- Rechecked approximately 18 GiB free and no ADB device. Steam desktop was launched,
+  but computer-use capture failed for the active client; Terminal control remains
+  unavailable. Interactive authenticated acquisition still requires the owner's
+  Terminal or a working official client UI.
+- Full local source suite after the acquisition extension: 88 tests passed in
+  13.925 seconds, including 28 acquisition tests. No Steam gameplay or historical
+  manifest access is inferred from synthetic client fixtures. Requested the
+  owner-run official historical acquisition while independent review continued.

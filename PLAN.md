@@ -31,3 +31,24 @@ Parallel responsibilities: macOS build portability; Steam acquisition;
 architecture/reproducibility audit; integration, private inventories and tests.
 The root engineer reviews and commits changes after synthetic tests and an
 independent review. No Steam compatibility claim until actual inputs are tested.
+
+## Steam-only investigation, resumed 2026-12-03
+
+The owner explicitly requires their Steam edition with its protection preserved.
+Another storefront's executable is not a solution. Existing GOG compatibility
+remains a regression constraint, not the active acquisition or delivery route.
+
+1. Inspect the historical Steam GA manifest identified by the ModAPI maintainers,
+   using only entitlement-enforced Valve acquisition into separate private storage.
+   Establish actual access, executable identity and structure before drawing any
+   conclusion about static compatibility; a shared version number is insufficient.
+2. Assess genuine Steam startup/client integration and code mutation requirements.
+   The current static runtime lacks both; see AUTH_PRESERVING_ARCHITECTURE.md.
+3. Evaluate documented ARM64 Steam/Proton/FEX and Android-specific runtime evidence
+   without assuming Steam Frame support transfers to a Samsung Android phone.
+   A different execution architecture requires an explicit scope decision before
+   replacing the original static-port deliverable.
+4. Keep pending device/gameplay and C&C verification explicit. Never treat
+   source-only tests or third-party compatibility reports as this game's success.
+
+See STEAM_BUILD_OPTIONS.md and STEAM_RUNTIME_OPTIONS.md for evidence and limits.

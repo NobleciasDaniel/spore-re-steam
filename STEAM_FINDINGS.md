@@ -38,6 +38,12 @@ Public Steam app metadata lists optional depot `17441` for GA, while C&C app `17
 - A publisher-authorized directly analyzable build, accompanied by suitable permission/runtime requirements, could permit a new static profile. No such compatible Steam build was identified in the reviewed public resources. Publisher cooperation is an external dependency, not an available download asserted by this report.
 - An official authentication-preserving runtime could address the execution dependency, but no compatible integration for this Galaxy Android static port has been established. [Proton](https://partner.steamgames.com/doc/steamhardware/proton) is a Windows-on-Linux route; an authenticated client with a full compatibility environment would be a separate architecture requiring its own hardware validation.
 - Valve now documents ARM64/Android APK support on Steam Frame through its SteamOS environment. Those publisher deployment facilities do not establish a drop-in Steam client/authentication bridge for this Samsung port. [Steam Frame](https://partner.steamgames.com/doc/steamhardware/steamframe), [APK deployment](https://partner.steamgames.com/doc/steamhardware/steamframe/apk_upload).
-- The separately sold [GOG Collection](https://www.gog.com/en/game/spore_collection) is the upstream target, but requires its own entitlement and exact input verification. Substituting another edition would not fulfill Steam compatibility. No purchase or ownership assumption is made.
+- The ModAPI maintainers identify historical **Steam** GA 3.1.0.22, depot `24721`, manifest `7407510787032991484`. This is a concrete official-client acquisition candidate, not verified availability or static compatibility. Inspect an untouched, separately acquired executable before considering a new profile. [Maintainer version notes](https://launcherkit.sporecommunity.com/support/game-versions). See [STEAM_BUILD_OPTIONS.md](STEAM_BUILD_OPTIONS.md).
+
+The owner explicitly rejected changing editions. GOG and EA-app acquisition are
+outside this investigation. A more detailed source audit explains the missing
+code-coherence, real-DLL and client requirements in
+[AUTH_PRESERVING_ARCHITECTURE.md](AUTH_PRESERVING_ARCHITECTURE.md); current
+platform/runtime evidence is in [STEAM_RUNTIME_OPTIONS.md](STEAM_RUNTIME_OPTIONS.md).
 
 Acquisition, private inventories, guarded preparation, build portability, localization, and synthetic tests remain useful independent deliverables. Steam gameplay stays blocked on an authorized executable/runtime path and subsequent binary-specific implementation and device validation; this is not a claim that every future vendor-supported route is impossible.

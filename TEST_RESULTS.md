@@ -21,11 +21,16 @@ stage, Spanish runtime presentation, save/load and performance.
 
 ## Executed implementation checks
 
-- Latest complete source test suite: **83 tests passed** on the development Mac.
+- Latest complete source test suite: **88 tests passed** on the development Mac
+  (13.925 seconds, after the historical acquisition extension).
   Includes
   synthetic provenance generation/checking, unsupported images, immutable
   reports, private destinations, app inventories, TTY/disk/entitlement workflow
   guards, mocked APK/ADB safety checks and real-JVM edition checks.
+- Historical acquisition: 28 acquisition tests cover fixed manifest/filter argv,
+  private partial-snapshot scope, original/seal preservation and filter resets.
+  Official SteamCMD filter set/query/reset was exercised without login/download;
+  authenticated historical manifest access and actual transfer remain untested.
 - Shell syntax and `git diff --check`: passed at the tested revision.
 - Android NDK real ARM64 smoke compile/link/strip: passed.
 - Java release 11 to DEX, Android resources, alignment and APK v2/v3 signatures:
@@ -56,5 +61,8 @@ stage, Spanish runtime presentation, save/load and performance.
 Private compiler logs, synthetic binaries, signing fixtures and reports are
 outside the repository. Public CI uses synthetic fixtures only and never
 downloads or uploads proprietary content. Ubuntu CI passed for published source
-revisions; hosted macOS is queued. The local macOS result above is independent
-of hosted-runner availability. See the fork's Actions tab for current status.
+revisions. Run [47154751605](https://github.com/NobleciasDaniel/spore-re-steam/actions/runs/47154751605)
+at `6c61997e4ef9aef88435f09293d0f3a06f61ceb2` ended with Ubuntu passing and macOS
+cancelled because the hosted ARM64 runner could not be acquired (overall failure).
+The local macOS result above is independent of hosted-runner availability.
+See the fork's Actions tab for current status.

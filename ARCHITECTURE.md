@@ -64,3 +64,13 @@ For shared game storage, saves use `Spore/UserData`, representing the guest C: d
 The upstream source contains 92 tracked files and 96 reachable commits at the baseline. Two tracked tests exist: VFS/hash/RefPack tests (with optional private real-data coverage), and an x86-64 SIMD differential test. No tracked CI workflow or comprehensive integration harness was found. The SIMD test requires x86 intrinsics and cannot simply be treated as an ARM64-native test.
 
 Build-time game disassembly, generated C and runtime execution have not been validated merely by this architectural review. Steam compatibility requires a verified per-binary profile, function coverage, supported imports, correct stage offsets, actual assets, and physical-device gameplay/save testing.
+
+## Protected Steam execution follow-up
+
+The detailed [authentication-preserving architecture assessment](AUTH_PRESERVING_ARCHITECTURE.md)
+finds that generated direct calls can bypass dispatch, guest/native memory writes
+do not invalidate compiled code, and allowlisted DLL handles resolve to host
+stubs instead of loading genuine modules. A dynamic fallback alone would not fix
+these gaps. Original initialization, client behavior and code coherence must be
+preserved across every execution route. This is an implementation gap, not proof
+that CPU translation inherently bypasses protection.
