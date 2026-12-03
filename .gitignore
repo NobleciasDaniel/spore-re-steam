@@ -3,6 +3,23 @@
 *.exe
 *.dll
 ghidra/
+!tools/ghidra/
 build/
 re/decomp/
 __pycache__/
+# Private local development products (never publish generated game code).
+.venv/
+.codebase-memory/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.profraw
+*.profdata
+spore-private/
+steamapps/
+appmanifest_*.acf
+ssfn*
+config.vdf
+loginusers.vdf
+*.log
