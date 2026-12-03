@@ -22,10 +22,16 @@ CXXFLAGS = -std=c++17 -O2 -g -Wall -Wextra -Wno-unused-parameter $(COMMON_FLAGS)
 
 ifeq ($(PLATFORM),android)
 ABI ?= arm64-v8a
-NDK ?= $(HOME)/Android/Sdk/ndk/28.2.13676358
+NDK ?= $(shell bash ../../scripts/build-common.sh ndk)
 DEPS ?= $(HOME)/spore-re-data/android-deps/$(ABI)
 TRIPLE := $(if $(filter x86_64,$(ABI)),x86_64,aarch64)-linux-android26
-TOOLCHAIN := $(NDK)/toolchains/llvm/prebuilt/linux-x86_64/bin
+TOOLCHAIN := $(shell NDK="$(NDK)" bash ../../scripts/build-common.sh toolchain)
+ifeq ($(strip $(TOOLCHAIN)),)
+$(error Android toolchain unavailable; set ANDROID_NDK_HOME or NDK)
+endif
+ifeq ($(filter $(ABI),arm64-v8a x86_64),)
+$(error Unsupported Android ABI: $(ABI))
+endif
 CXX := $(TOOLCHAIN)/$(TRIPLE)-clang++
 CC := $(TOOLCHAIN)/$(TRIPLE)-clang
 OUT ?= ../../build/android/$(ABI)

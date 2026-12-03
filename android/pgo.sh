@@ -6,9 +6,13 @@
 #   2. android/pgo.sh [adb serial]: pulls the .profraw files, merges them into build/pgo/spore.profdata and builds
 #      the optimized libmain.so (build/android) and APK (build/apk/spore.apk).
 set -euo pipefail
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-NDK=${NDK:-$HOME/Android/Sdk/ndk/28.2.13676358}
-PROFDATA=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-profdata
+source "$ROOT/scripts/build-common.sh"
+NDK=$(spore_ndk)
+TC=$(spore_toolchain "$NDK")
+export NDK
+PROFDATA=$TC/llvm-profdata
 ADB=(adb)
 [ $# -gt 0 ] && ADB=(adb -s "$1")
 mkdir -p "$ROOT/build/pgo"

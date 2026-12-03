@@ -12,11 +12,16 @@
 # (<prefix>/lib/lib*_hook.so, lib*_impl.so: shipped in the APK next to libmain.so), headers in <prefix>/include.
 set -euo pipefail
 
-SRC=$(realpath -m "${1:?source dir}")
-PREFIX=$(realpath -m "${2:?install prefix}")
-NDK=${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:?set ANDROID_NDK_HOME}}
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/scripts/build-common.sh"
+NDK=$(spore_ndk)
+TC=$(spore_toolchain "$NDK")
+export NDK
+
+SRC=$(spore_abspath "${1:?source dir}")
+PREFIX=$(spore_abspath "${2:?install prefix}")
 API=29  # adrenotools uses memfd from API 29; older Android is not targeted for Adreno
-JOBS=${JOBS:-$(nproc)}
+JOBS=$(spore_jobs)
 
 # Two Turnip builds: the 26.2 release (libvulkan_freedreno.so; tested on Adreno 660/735/740) and 26.3, which adds
 # Adreno 710/720 (FD710/FD720) but broke startup on an Adreno 740 (libvulkan_freedreno_next.so). The game tries
@@ -35,7 +40,6 @@ if [ ! -d "$SRC/libadrenotools" ]; then
     git -C "$SRC/libadrenotools" submodule update -q --init --recursive
 fi
 
-TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
 CROSS=$SRC/build/android-turnip.cross
 mkdir -p "$SRC/build"
 cat > "$CROSS" <<EOF

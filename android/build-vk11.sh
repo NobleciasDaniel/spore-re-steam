@@ -6,8 +6,12 @@
 # Needs the normal Android build first (build/android/arm64-v8a: its objects are reused, only vulkan_driver.cpp is
 # rebuilt with SPORERE_VK11) and the deps from android/build-deps.sh (SDL2).
 set -euo pipefail
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-NDK=${NDK:-$HOME/Android/Sdk/ndk/28.2.13676358}
+source "$ROOT/scripts/build-common.sh"
+NDK=$(spore_ndk)
+TC=$(spore_toolchain "$NDK")
+export NDK
 DEPS=${DEPS_ROOT:-$HOME/spore-re-data/android-deps}/arm64-v8a
 VK11=${VK11_ROOT:-$HOME/spore-re-data/android-deps-vk11}
 SRC=${VK11_SRC:-$HOME/spore-re-data/dxvk19-src}
@@ -16,11 +20,10 @@ PGO=${PGO:-}  # the profile the normal build used, if any (android/pgo.sh: build
 
 mkdir -p "$SRC" "$VK11/arm64-v8a/lib"
 if [ ! -d "$SRC/dxvk-native-$TAG" ]; then
-    curl -sL -o "$SRC/dxvk-native.tar.gz" "https://github.com/Joshua-Ashton/dxvk-native/archive/refs/tags/$TAG.tar.gz"
+    curl --fail --location --retry 3 -o "$SRC/dxvk-native.tar.gz" "https://github.com/Joshua-Ashton/dxvk-native/archive/refs/tags/$TAG.tar.gz"
     tar -xzf "$SRC/dxvk-native.tar.gz" -C "$SRC"
     patch -d "$SRC/dxvk-native-$TAG" -p1 < "$ROOT/android/patches/dxvk19-native-android.patch"
 fi
-TC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
 cat > "$SRC/android-arm64-v8a.cross" <<EOF
 [binaries]
 c = '$TC/aarch64-linux-android26-clang'

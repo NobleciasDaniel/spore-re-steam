@@ -8,7 +8,13 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
+source "$ROOT/scripts/build-common.sh"
+NDK=$(spore_ndk)
+TC=$(spore_toolchain "$NDK")
+export NDK
+
+SDK=$(spore_sdk)
+spore_java
 BUILD_TOOLS=${BUILD_TOOLS:-$SDK/build-tools/36.0.0}
 PLATFORM_JAR=${PLATFORM_JAR:-$SDK/platforms/android-35/android.jar}
 DEPS_ROOT=${DEPS_ROOT:-$HOME/spore-re-data/android-deps}
@@ -19,7 +25,20 @@ SDL_SRC=${SDL_SRC:-$HOME/spore-re-data/android-deps-src/SDL2}
 KEYSTORE=${KEYSTORE:-$HOME/.android/debug.keystore}
 ABIS=("${@:-arm64-v8a}")
 
-OUT=$ROOT/build/apk
+# Fail before touching intermediate output when required inputs are unavailable.
+for tool in aapt2 d8 zipalign apksigner; do
+    [ -x "$BUILD_TOOLS/$tool" ] || { echo "Missing SDK tool: $BUILD_TOOLS/$tool" >&2; exit 1; }
+done
+[ -f "$PLATFORM_JAR" ] || { echo "Missing Android platform jar: $PLATFORM_JAR" >&2; exit 1; }
+[ -f "$KEYSTORE" ] || {
+    echo "Missing debug keystore: $KEYSTORE. Create a local debug key; never commit it." >&2
+    exit 1
+}
+
+OUT=$(spore_apk_output "${APK_OUT:-$ROOT/build/apk}" "$ROOT")
+case "$APK_NAME" in
+    ''|*/*|*\\*|.|..) echo 'APK_NAME must be a file name, not a path.' >&2; exit 2 ;;
+esac
 # intermediates only: the APKs of the other variants (spore.apk, spore-vk11.apk) stay
 rm -rf "$OUT/classes" "$OUT/dex" "$OUT/pkg" "$OUT/base.apk" "$OUT/aligned.apk" "$OUT/res.zip"
 mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/pkg"
@@ -27,8 +46,9 @@ mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/pkg"
 # Java: SDL's activity classes plus ours.
 javac --release 11 -nowarn -cp "$PLATFORM_JAR" -d "$OUT/classes" \
     "$SDL_SRC"/android-project/app/src/main/java/org/libsdl/app/*.java "$ROOT"/android/java/com/sporere/game/*.java "$ROOT"/android/java/org/libsdl/app/*.java
-"$BUILD_TOOLS/d8" --release --min-api 26 --lib "$PLATFORM_JAR" --output "$OUT/dex" \
-    $(find "$OUT/classes" -name '*.class')
+CLASS_FILES=()
+while IFS= read -r -d '' class_file; do CLASS_FILES+=("$class_file"); done < <(find "$OUT/classes" -name '*.class' -print0)
+"$BUILD_TOOLS/d8" --release --min-api 26 --lib "$PLATFORM_JAR" --output "$OUT/dex" "${CLASS_FILES[@]}"
 
 # Resources (launcher icon; tools/make_icon.py draws it).
 "$BUILD_TOOLS/aapt2" compile --dir "$ROOT/android/res" -o "$OUT/res.zip"
@@ -62,11 +82,24 @@ for abi in "${ABIS[@]}"; do
     if [ "$abi" = arm64-v8a ] && [ -e "$TURNIP_ROOT/lib/libvulkan_freedreno.so" ]; then
         cp "$TURNIP_ROOT"/lib/*.so "$OUT/pkg/lib/$abi/"
     fi
-    "$SDK"/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip --strip-unneeded "$OUT/pkg/lib/$abi"/*.so
+    "$TC/llvm-strip" --strip-unneeded "$OUT/pkg/lib/$abi"/*.so
 done
 (cd "$OUT/pkg" && zip -q -r "$OUT/base.apk" classes.dex lib)
 
 "$BUILD_TOOLS/zipalign" -P 16 -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
     --out "$OUT/$APK_NAME" "$OUT/aligned.apk"
+"$BUILD_TOOLS/apksigner" verify --verbose "$OUT/$APK_NAME"
+"$BUILD_TOOLS/zipalign" -c -P 16 4 "$OUT/$APK_NAME"
+python3 - "$OUT/$APK_NAME" <<'PY'
+import hashlib
+import pathlib
+import sys
+apk = pathlib.Path(sys.argv[1])
+digest = hashlib.sha256()
+with apk.open('rb') as source:
+    for block in iter(lambda: source.read(1024 * 1024), b''):
+        digest.update(block)
+apk.with_suffix(apk.suffix + '.sha256').write_text(f'{digest.hexdigest()}  {apk.name}\n')
+PY
 ls -la "$OUT/$APK_NAME"
