@@ -61,6 +61,11 @@ public class SetupActivity extends Activity {
 
     private static final String EXE = "SporebinEP1/SporeApp.exe";
     private static final int REQUEST_STORAGE = 1;
+    private boolean resumed;
+    private boolean checkingEdition;
+    private boolean launchStarted;
+    private int verificationGeneration;
+    private Thread verificationThread;
 
     private File appGame() {
         File base = getExternalFilesDir(null);  // also creates Android/data/<package>/files
@@ -79,7 +84,18 @@ public class SetupActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         check();  // also after coming back from the permission screen
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        ++verificationGeneration;
+        checkingEdition = false;
+        if (verificationThread != null) verificationThread.interrupt();
+        verificationThread = null;
+        super.onPause();
     }
 
     /**
@@ -114,11 +130,15 @@ public class SetupActivity extends Activity {
     /** The required files missing from `dir`. */
     private static java.util.List<String> missing(File dir) {
         java.util.List<String> out = new java.util.ArrayList<>();
-        for (String r : REQUIRED) if (find(dir, r) == null) out.add(r);
+        for (String r : REQUIRED) {
+            File file = find(dir, r);
+            if (file == null || !file.isFile()) out.add(r);
+        }
         return out;
     }
 
     private void check() {
+        if (!resumed || checkingEdition || launchStarted || isFinishing() || isDestroyed()) return;
         File app = appGame();
         if (app != null) app.mkdirs();
         File shared = sharedGame();
@@ -148,10 +168,53 @@ public class SetupActivity extends Activity {
                     + PortText.choose(" is missing: ", " no contiene: ") + String.join(", ", lack));
             return;
         }
-        launch(found == app ? null : found);
+        verifyEdition(found, found == app ? null : found, app, shared);
+    }
+
+    /** Hash on a worker: a large or slow external file must not block the Android UI. */
+    private void verifyEdition(File found, File launchDir, File app, File shared) {
+        final File executable = find(found, EXE);
+        final int generation = ++verificationGeneration;
+        checkingEdition = true;
+        LinearLayout progress = new LinearLayout(this);
+        progress.setOrientation(LinearLayout.VERTICAL);
+        progress.setPadding(dp(32), dp(24), dp(32), dp(24));
+        progress.setBackgroundColor(Color.rgb(18, 18, 18));
+        progress.addView(text(PortText.choose("Checking game version…", "Comprobando la versión del juego…"), 22, true));
+        progress.addView(button(PortText.choose("Exit", "Salir"), this::finish));
+        setContentView(progress);
+
+        verificationThread = new Thread(() -> {
+            String problem = null;
+            try {
+                if (executable == null || !GameEdition.supported(GameEdition.sha256(executable))) {
+                    problem = PortText.choose(
+                            "This executable is not supported. This build requires GOG Spore Collection 3.1.0.22. "
+                            + "Steam executables need a separately verified recompilation profile.",
+                            "Este ejecutable no es compatible. Esta compilación requiere GOG Spore Collection 3.1.0.22. "
+                            + "Los ejecutables de Steam necesitan un perfil de recompilación verificado por separado.");
+                }
+            } catch (IOException | SecurityException e) {
+                problem = PortText.choose(
+                        "Could not read the game executable. Check file access and finish copying the game, then try again.",
+                        "No se pudo leer el ejecutable. Comprueba el acceso a los archivos y termina de copiar el juego; después vuelve a intentarlo.");
+            }
+            if (Thread.currentThread().isInterrupted()) return;
+            final String error = problem;
+            runOnUiThread(() -> {
+                if (generation != verificationGeneration || !resumed || isFinishing() || isDestroyed() || launchStarted) return;
+                checkingEdition = false;
+                verificationThread = null;
+                if (error != null) showHelp(app, shared, error);
+                else launch(launchDir);
+            });
+        }, "spore-edition-check");
+        verificationThread.start();
     }
 
     private void launch(File gameDir) {
+        if (launchStarted) return;
+        launchStarted = true;
         try {
             if (gameDir == null) Os.unsetenv("SPORERE_GAME");
             else Os.setenv("SPORERE_GAME", gameDir.getAbsolutePath(), true);
@@ -304,7 +367,7 @@ public class SetupActivity extends Activity {
         col.setPadding(dp(32), dp(24), dp(32), dp(24));
         col.addView(text(problem == null
                 ? PortText.choose("Game files not found", "No se encontraron los archivos del juego")
-                : PortText.choose("Some game files are missing", "Faltan archivos del juego"), 22, true));
+                : PortText.choose("Check the game files", "Revisa los archivos del juego"), 22, true));
         if (problem != null) {
             TextView p = text(problem, 15, true);
             p.setTextColor(Color.rgb(255, 120, 100));
