@@ -18,8 +18,8 @@ completed: manifest state **4**, public build **16096027**, installed depots
 The private inventory contains **1,459 files / 6,151,061,962 bytes**. That original
 installation was inventoried and sealed against further wrapper updates.
 It lacks `bp1content`; the optional 17441 depot is not evidence that the dedicated
-Creepy & Cute 17442 content is installed. The targeted depot workflow below is
-implemented but its authenticated transfer remains pending.
+Creepy & Cute 17442 content is installed. A separate official cached-session request subsequently downloaded the dedicated
+17442 depot; its one-file inventory is recorded below.
 
 Sources:
 
@@ -176,8 +176,12 @@ not invoke `app_update` or use `force_install_dir`. Its default free-space guard
 is **1 GiB**, providing headroom for the approximately 98 MB depot; the full-app
 guard remains unchanged. The same explicit minimum environment override applies.
 Valve must authorize the actual download. A fake-client PTY test verifies argument
-boundaries (including spaces in the private path); the real authenticated transfer
-and resulting directory contents have **not yet been tested** for this mode.
+boundaries (including spaces in the private path); the own-Terminal wrapper itself was tested synthetically. A separate official
+cached-session invocation completed on 2026-12-03 in **19.733 seconds**. Its private
+inventory (`reports/creepy-cute-inventory-20261203.json`) contains exactly one
+**98,031,459-byte** file, `bp1content/BoosterPack_01.package`, with a DBPF header.
+The destination is now inventory-sealed. This is an acquisition result, not a
+claim of Android runtime support.
 
 The sibling marker
 `steam/depots/17440/17442/3892096300264012694.inventory-sealed` blocks further
@@ -263,16 +267,76 @@ The historical executable imports `SteamApps`, `SteamAPI_Init` and
 not contain that DLL. The separately sealed current GA installation already
 contains an 87,288-byte `SporebinEP1/steam_api.dll` (also present under `SporeBin`),
 SHA-256 `7ac1090d725dcbd3580909d05258944aa98a6c13ba4fd3a17bd0e67e54252d06`.
-Its existence alone does not establish compatibility with the historical image.
-If a matching historical companion is needed for later runtime work, obtain it
-through a separately scoped official filtered download to a **new private
-snapshot**, preserving this seal. No DLL acquisition or substitution was
-performed here; DLLs are unnecessary for the current static PE inspection.
+A subsequent official cached-session request of `*.dll` from the same historical
+manifest completed on 2026-12-03 in **7.401 seconds**. It produced **5 DLLs /
+3,151,760 bytes** under the separate, now sealed private destination
+`steam-legacy-runtime-snapshot/steam/depots/24720/24721/7407510787032991484`.
+Both downloaded `steam_api.dll` copies have the identical SHA-256 above. The
+request receipt and file inventory remain private; no account fields were copied
+into the reports. No original was replaced, and no DLL was executed. Matching
+bytes establish identity of those companion DLLs, not SteamAPI/Android runtime
+compatibility.
 
 The current sealed GA installation stays separate. Do not prepare this partial
 snapshot as a complete game or replace any original files with it. Matching the
 version label does not establish matching GOG code or Steam runtime support.
 No binary translation or game launch was performed as part of this acquisition.
+
+## Bounded cached-session acquisition
+
+`scripts/download-steam-cached.py` supplements the own-Terminal workflow without
+changing its interactive guards. It allows only two reviewed recipes:
+
+| Recipe | App / depot / manifest | Filter | Destination relative to private root |
+| --- | --- | --- | --- |
+| `legacy-dlls` | 24720 / 24721 / 7407510787032991484 | `*.dll` | `steam-legacy-runtime-snapshot/steam/depots/24720/24721/7407510787032991484` |
+| `creepy-cute` | 17440 / 17442 / 3892096300264012694 | Empty (entire depot) | `steam/depots/17440/17442/3892096300264012694` |
+
+The installed official client's `help login` explicitly documents cached login
+without a password argument and `@NoPromptForPassword 1`: when a password is
+needed, login fails instead of prompting. `@ShutdownOnFailedCommand 1` terminates
+on failed commands. The helper sets both **before** `+login ACCOUNT`, requests the
+Windows platform, and sets the exact recipe's filter before `download_depot`.
+It clears the filter with an empty argument after the request. A failure may
+terminate before that reset, so every invocation sets its own filter explicitly.
+
+The account name is the only login argument accepted. All three standard streams
+use DEVNULL; no password, Guard code, client output or account value is captured
+in receipts. The helper neither reads nor copies authentication files. Valve may
+manage its own ordinary authentication state and logs. This uses only the
+client's supported cached session, and Valve still enforces entitlement.
+
+There is no password or interactive fallback. Since the documented no-prompt
+setting only guarantees suppression of the password prompt, a **120-second**
+default timeout also bounds network/other authentication waits; `--timeout` allows
+1–1800 seconds. A new process session is created, and only that invocation's
+process group is terminated and then killed on timeout/interruption. Remaining
+same-group children are also cleaned up when the launcher exits. If the session
+cannot authenticate, use the existing own-Terminal `--session` workflow.
+
+```sh
+# Existing successful snapshots are sealed: choose a NEW private root for a new request.
+SPORE_PRIVATE_ROOT="$HOME/Developer/spore-private-next" \
+STEAMCMD="$HOME/Developer/spore-private/downloads/steamcmd-macos/steamcmd.sh" \
+python3 scripts/download-steam-cached.py legacy-dlls --account YOUR_ACCOUNT
+```
+
+The same command accepts `creepy-cute` instead of `legacy-dlls`. No arbitrary
+app, depot, manifest, filter or destination argument exists. It requires at least
+**1 GiB** free space, rejects Git/symlink paths and inventory seals, and exclusively
+creates a new destination and a mode-0600 sibling `MANIFEST.acquisition-result.json`.
+Existing destinations or receipts always require a new private root, even after
+an interrupted attempt; this helper does not resume or overwrite originals.
+
+The receipt records the fixed recipe, client exit status, elapsed time and timeout
+status. `client_completed` only means exit zero. It always leaves
+`completion_verified: false`, `inventory_required: true` and
+`runtime_verified: false`: inspect actual downloaded files using `inspect-game.py`
+and preserve its separate inventory before treating any transfer as verified.
+For the nested DLL recipe, set `SPORE_PRIVATE_ROOT` to the nested
+`steam-legacy-runtime-snapshot` root when inventorying so the existing sealing
+logic recognizes its managed depot path. A partial DLL snapshot is not a game
+installation, and the current Steam runtime remains unsupported.
 
 ## Fallbacks
 
@@ -319,7 +383,14 @@ macOS acquisition blocker.
 - Owner-operated official authentication and entitlement checks: completed.
 - GA24720 download: completed; installed state/build/depot manifests and private
   file inventory verified as described above; originals sealed.
-- Targeted 17440/17442 authenticated depot download: **pending**.
-- Historical 24720/24721 candidate availability, executable-only transfer and
-  protection/runtime assessment: **not tested**.
+- Targeted 17440/17442 official cached-session download: completed; one-file
+  inventory and seal verified, independently of the original own-Terminal wrapper.
+- Historical 24720/24721 candidate: executable-only acquisition, read-only PE
+  inspection and separate DLL-only acquisition completed; originals sealed.
+- Nine synthetic cached-client tests: passed, including no-prompt argv ordering,
+  DEVNULL streams, new sessions, fixed recipes, sealed/Git/symlink destinations,
+  exclusive creation, disk guard, secret-argument rejection, failure receipts,
+  timeout/child cleanup and isolation of unrelated processes. The reusable helper
+  was not used for another real download; the successful official invocations
+  above preceded its implementation.
 - Steam edition Android runtime/gameplay compatibility: **not established**.
