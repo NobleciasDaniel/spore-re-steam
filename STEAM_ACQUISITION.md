@@ -193,8 +193,9 @@ combined installation and preserve both downloaded sources.
 The [Spore ModAPI Launcher Kit maintainers](https://launcherkit.sporecommunity.com/support/game-versions)
 publish a Steam console command for the historical GA 3.1.0.22 candidate:
 `download_depot 24720 24721 7407510787032991484`. This is community-maintainer
-provenance for a candidate manifest, not Valve confirmation that it remains
-available, an executable hash, or proof of its protection/runtime behavior.
+provenance for the candidate manifest. The owner's subsequent official-client
+download confirmed access to it on 2026-12-03; that does not establish its
+protection/runtime compatibility.
 The project's wrapper downloads it separately for inspection; it does not follow
 the page's instruction to replace the installed executable.
 
@@ -214,14 +215,15 @@ without login or download. It exposes `sDepotDownloadFileFilter` (no `@` prefix)
 for filename patterns. The legacy command requests `*.exe` before downloading and
 resets the filter to an empty argument before `quit` on success. This requests an
 **executable-only partial snapshot**, avoiding an intentional duplicate download
-of roughly 2 GB of expansion assets. Actual filter effectiveness and transfer
-size remain unverified until the resulting inventory is inspected. Because a
+of roughly 2 GB of expansion assets. The resulting inventory now confirms only
+two executables, with no asset archives or DLLs. This inventory measures extracted
+file sizes, not network-transfer bytes. Because a
 failed command may terminate before reset, normal full-app and C&C commands now
 explicitly clear this filter before their downloads too; no persistence behavior
 is assumed.
 
-The wrapper keeps a **4 GiB minimum** for this historical workflow while size is
-unverified. `SPORE_STEAM_MIN_FREE_GIB` may raise that minimum but cannot lower it.
+The wrapper keeps a conservative **4 GiB minimum** for this historical workflow.
+`SPORE_STEAM_MIN_FREE_GIB` may raise that minimum but cannot lower it.
 Authentication remains interactive through the official client; Valve must
 authorize access to this specific historical content. A historical manifest
 identifier is not evidence of account access.
@@ -233,13 +235,44 @@ preserves that record; a different or unreadable existing record requires a new
 private snapshot. Symlink/Git-destination guards and the sibling
 `7407510787032991484.inventory-sealed` marker apply as for other depots.
 
+The owner completed this filtered download using official interactive
+authentication on 2026-12-03. The private inventory
+`reports/ga-legacy-inventory-20261203.json` records **2 files / 25,367,248 bytes**:
+
+| Path | Bytes |
+| --- | ---: |
+| `SporebinEP1/SporeApp.exe` | 24,885,248 |
+| `installers/DX9Redist/DXSETUP.exe` | 482,000 |
+
+The snapshot now has its sibling inventory seal. Its original request record
+still correctly records request intent with `completion_verified: false`; the
+separate inventory and owner-provided official result establish acquisition.
+No account name or purchase fields from that result are retained here.
+
+Read-only PE inspection in `reports/ga-legacy-pe-20261203.json` identifies the
+game executable as PE32/i386 version **3.1.0.22**, SHA-256
+`99e5de9e5891421e518526080671844775198e0b6b125e8b71d54df821ce03c1`.
+Its entry RVA is `0xde11e1`, within `.text`, with `.text` entropy approximately
+**6.6382** and no `.bind` section. These observations differ from the newer
+Steam image's protection indicators; they do not prove absence of protection.
+The hash is registered only under `observed_images`, with unsupported status;
+no supported recompiler profile or Android acceptance guard was changed.
+
+The historical executable imports `SteamApps`, `SteamAPI_Init` and
+`SteamAPI_Shutdown` from **`steam_api.dll`**. The executable-only snapshot does
+not contain that DLL. The separately sealed current GA installation already
+contains an 87,288-byte `SporebinEP1/steam_api.dll` (also present under `SporeBin`),
+SHA-256 `7ac1090d725dcbd3580909d05258944aa98a6c13ba4fd3a17bd0e67e54252d06`.
+Its existence alone does not establish compatibility with the historical image.
+If a matching historical companion is needed for later runtime work, obtain it
+through a separately scoped official filtered download to a **new private
+snapshot**, preserving this seal. No DLL acquisition or substitution was
+performed here; DLLs are unnecessary for the current static PE inspection.
+
 The current sealed GA installation stays separate. Do not prepare this partial
-snapshot as a complete game or replace any original files with it. After an
-authorized download, inventory it privately and inspect executable version,
-SHA-256, PE structure and imports without modification. Matching a version label
-would not establish matching GOG code, absence of protection, or Steam support.
-No historical download, authentication attempt, binary translation or game launch
-was performed while implementing this option.
+snapshot as a complete game or replace any original files with it. Matching the
+version label does not establish matching GOG code or Steam runtime support.
+No binary translation or game launch was performed as part of this acquisition.
 
 ## Fallbacks
 

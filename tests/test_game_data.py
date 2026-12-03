@@ -56,6 +56,29 @@ class GameDataTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unsupported"):
                 game.verify(self.root)
 
+    def test_historical_steam_hash_is_identified_but_cannot_be_staged(self):
+        self.fixture()
+        # Only the hash result is simulated; no proprietary executable is a test fixture.
+        digest = "99e5de9e5891421e518526080671844775198e0b6b125e8b71d54df821ce03c1"
+        actual_hash = game.sha256
+        def fixture_hash(path):
+            return digest if path.name == "SporeApp.exe" else actual_hash(path)
+        dest = self.root.parent / "historical-stage"
+        with patch.object(game, "sha256", side_effect=fixture_hash):
+            report = game.inspect(self.root)
+            exe = report["executables"][0]
+            self.assertEqual(exe["edition"], "steam-ga-3.1.0.22")
+            self.assertEqual(exe["version"], "3.1.0.22")
+            self.assertEqual(exe["status"], "unsupported-runtime-integration-pending")
+            self.assertIsNone(exe["profile"])
+            self.assertFalse(report["ownership_verified"])
+            self.assertEqual(report["runtime_compatibility"], "unverified")
+            with self.assertRaisesRegex(ValueError, "Unsupported executable SHA-256 " + digest):
+                game.verify(self.root)
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                game.prepare([self.root], dest)
+        self.assertFalse(dest.exists())
+
     def test_missing_game(self):
         with self.assertRaisesRegex(ValueError, "Missing required"):
             game.verify(self.root)

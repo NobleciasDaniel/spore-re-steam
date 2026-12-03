@@ -21,6 +21,12 @@
       "sha256": "3010a413f9a4a05ee9c4de24756c1c94c7fb218f70cad29bcf5bc0b4abfa2466",
       "version": "3.1.0.29",
       "status": "unsupported-protection-indicators"
+    },
+    {
+      "id": "steam-ga-3.1.0.22",
+      "sha256": "99e5de9e5891421e518526080671844775198e0b6b125e8b71d54df821ce03c1",
+      "version": "3.1.0.22",
+      "status": "unsupported-runtime-integration-pending"
     }
   ],
   "steam_app_ids": {"17390": "Spore", "17440": "Creepy & Cute", "24720": "Galactic Adventures"},

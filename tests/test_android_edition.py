@@ -45,6 +45,10 @@ public class EditionHarness {
             System.out.println(GameEdition.supported(null));
             return;
         }
+        if (args[0].equals("supports")) {
+            System.out.println(GameEdition.supported(args[1]));
+            return;
+        }
         if (args[0].equals("cancel")) Thread.currentThread().interrupt();
         try {
             String hash = GameEdition.sha256(new File(args[1]));
@@ -73,6 +77,12 @@ public class EditionHarness {
     def test_profile_matches_host_configuration(self):
         profile = json.loads((ROOT / "config/editions.json").read_text())["profiles"][0]
         self.assertEqual(self.invoke("profile"), [profile["sha256"], "true", "false"])
+
+    def test_observed_steam_editions_remain_rejected_by_android(self):
+        editions = json.loads((ROOT / "config/editions.json").read_text())
+        for observed in editions["observed_images"]:
+            with self.subTest(edition=observed["id"]):
+                self.assertEqual(self.invoke("supports", observed["sha256"]), ["false"])
 
     def test_unknown_binary_is_rejected_with_correct_hash(self):
         fixture = self.output / "unknown.exe"
