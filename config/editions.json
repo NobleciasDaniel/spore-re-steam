@@ -9,6 +9,20 @@
       "status": "upstream-target-unverified-locally"
     }
   ],
+  "observed_images": [
+    {
+      "id": "steam-base-1.3.0.29",
+      "sha256": "f9716458cdc232a507686dcb490e75680c514e31a5b1f33601b0dfcd05baf75d",
+      "version": "1.3.0.29",
+      "status": "unsupported-protection-indicators"
+    },
+    {
+      "id": "steam-ga-3.1.0.29",
+      "sha256": "3010a413f9a4a05ee9c4de24756c1c94c7fb218f70cad29bcf5bc0b4abfa2466",
+      "version": "3.1.0.29",
+      "status": "unsupported-protection-indicators"
+    }
+  ],
   "steam_app_ids": {"17390": "Spore", "17440": "Creepy & Cute", "24720": "Galactic Adventures"},
   "steam_runtime_status": "unsupported-pending-executable-analysis"
 }

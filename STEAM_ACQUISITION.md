@@ -6,9 +6,20 @@ The official Valve macOS SteamCMD bootstrap was downloaded over HTTPS and run on
 Apple Silicon macOS 26.6.2 with Rosetta already installed. `file steamcmd` reported
 Mach-O x86_64; it is not a native ARM64 executable. The client self-updated to
 version **1794537082**. `+quit` and anonymous metadata queries exited successfully.
-A nonfatal `CIOPollingHelper` warning appeared during startup. No game files have
-been downloaded, no account was authenticated, and account entitlements remain
-unknown. Public metadata does not establish ownership or runtime compatibility.
+A nonfatal `CIOPollingHelper` warning appeared during startup. The initial tool
+validation used anonymous metadata only. Subsequently, the owner completed
+interactive official-client authentication and supplied official license results
+for all three apps. No private account or purchase fields were persisted.
+Public metadata alone does not establish ownership or runtime compatibility.
+
+The owner's official download of Galactic Adventures **24720** subsequently
+completed: manifest state **4**, public build **16096027**, installed depots
+**17441 / 17391 / 24729 / 24721**, matching the manifest IDs recorded below.
+The private inventory contains **1,459 files / 6,151,061,962 bytes**. That original
+installation was inventoried and sealed against further wrapper updates.
+It lacks `bp1content`; the optional 17441 depot is not evidence that the dedicated
+Creepy & Cute 17442 content is installed. The targeted depot workflow below is
+implemented but its authenticated transfer remains pending.
 
 Sources:
 
@@ -46,9 +57,8 @@ IDs as fixed forever or download every listed depot regardless of entitlement.
 Both expansion apps declare `mustownapptopurchase=17390`. Their account access
 must still be checked independently. Spore advertises `SporeBin/SporeApp.exe`;
 Galactic Adventures advertises `SporebinEP1/SporeApp.exe`. All three public app
-records list Spanish. GA and base include shared depots; downloading owned GA
-first should avoid an unnecessary separate base download. This is a metadata-based
-inference until an authenticated installation confirms it.
+records list Spanish. GA and base include shared depots. The completed GA download confirms that
+current base depot 17391 was included, avoiding a separate base-app download.
 
 **Do not run all three app updates into one directory.** Creepy & Cute references
 a different base manifest and could replace newer files. The wrapper uses separate
@@ -112,7 +122,7 @@ Default storage is `~/Developer/spore-private/steam/apps/APP_ID`. Set
 `SPORE_PRIVATE_ROOT` to use another volume. Private storage inside any Git checkout
 is rejected, including symlink aliases and linked worktrees. Controlled child write paths and mutable
 installation trees also reject symlinks; a SteamCMD launcher resolving into the
-repository or any other Git checkout is rejected. Metadata report names are created atomically and uniquely. The default free-space guard is 15 GiB;
+repository or any other Git checkout is rejected. Metadata report names are created atomically and uniquely. The default full-app free-space guard is 15 GiB;
 this is conservative acquisition headroom, **not** a measured full-build budget.
 `SPORE_STEAM_MIN_FREE_GIB` can adjust it after measuring actual needs.
 
@@ -127,6 +137,56 @@ so never point it at modified working copies or saves. Subsequent steps must use
 `inspect-game.py` / preparation tools and produce an immutable inventory containing
 file hashes and the installed app/depot build information. Public metadata queries
 save only anonymous metadata to the private reports directory.
+
+## Targeted Creepy & Cute depot
+
+When the account owns Creepy & Cute but its dedicated assets are missing, avoid
+`app_update 17440`: its app mapping also references an older, approximately 4 GB
+base depot. The wrapper supports exactly one reviewed app/depot pair:
+
+```sh
+scripts/download-steam.sh --metadata
+scripts/download-steam.sh --download-depot 17440 17442
+```
+
+Before using the second command, inspect the refreshed anonymous metadata and
+confirm that depot **17442** still has public manifest **3892096300264012694**.
+The snapshot records **98,031,459 unpacked bytes**. A changed public mapping needs
+review and a tested script update; the CLI accepts neither an arbitrary depot nor
+an arbitrary manifest override. Confirm the owning account's 17440 entitlement
+with `--session` if it has not already been checked.
+
+The official macOS client, version 1794537082, was queried both with
+`find download_depot` and with `download_depot` without arguments. Both displayed:
+
+```text
+download_depot <appid> <depotid> [<target manifestid>] [<delta manifestid>] [<destination folder>]: download a single depot
+```
+
+This confirms an explicit fifth destination argument in this client. The wrapper
+passes the following command after interactive login and official license queries:
+
+```text
+download_depot 17440 17442 3892096300264012694 0 ABSOLUTE_PRIVATE_DESTINATION
+```
+
+The zero occupies the unused delta-manifest slot. The destination is
+`$SPORE_PRIVATE_ROOT/steam/depots/17440/17442/3892096300264012694`. This mode does
+not invoke `app_update` or use `force_install_dir`. Its default free-space guard
+is **1 GiB**, providing headroom for the approximately 98 MB depot; the full-app
+guard remains unchanged. The same explicit minimum environment override applies.
+Valve must authorize the actual download. A fake-client PTY test verifies argument
+boundaries (including spaces in the private path); the real authenticated transfer
+and resulting directory contents have **not yet been tested** for this mode.
+
+The sibling marker
+`steam/depots/17440/17442/3892096300264012694.inventory-sealed` blocks further
+writes, including when it is a dangling symlink. The acquisition wrapper honors
+this marker; inventory tooling must create it after recording the downloaded
+snapshot. Use a new private root for a later snapshot. Parent directories,
+mutable subtrees and destinations reject symlinks or Git checkouts. Do not merge
+unverified contents directly into the sealed GA original; prepare a separate
+combined installation and preserve both downloaded sources.
 
 ## Fallbacks
 
@@ -160,9 +220,14 @@ macOS acquisition blocker.
 - Windows platform setting and anonymous live metadata for all three apps: passed.
 - `licenses_for_app`, `app_info_print`, `download_depot`: present in live client help.
 - `bash -n scripts/download-steam.sh`: passed.
-- Seventeen synthetic CLI/PTY guard tests: passed; no proprietary inputs used.
+- Twenty-three synthetic CLI/PTY guard tests: passed; no proprietary inputs used.
   This includes redirected stderr, child symlinks, launcher links, disk thresholds,
   invalid minimum values, sealed originals, other Git checkout paths, and a fake
-  client that must never run on guard failure.
-- Authentication, owned-entitlement inspection, actual content download, content
-  validation and Steam game runtime compatibility: **not executed**.
+  client that must never run on guard failure. Depot coverage checks the exact
+  pinned argv, rejects unreviewed pairs, preserves full-app argv, and blocks sealed
+  or symlinked/Git depot destinations.
+- Owner-operated official authentication and entitlement checks: completed.
+- GA24720 download: completed; installed state/build/depot manifests and private
+  file inventory verified as described above; originals sealed.
+- Targeted 17440/17442 authenticated depot download: **pending**.
+- Steam edition Android runtime/gameplay compatibility: **not established**.

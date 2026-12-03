@@ -6,16 +6,20 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PRIVATE=${SPORE_PRIVATE_ROOT:-"$HOME/Developer/spore-private"}
 usage() {
     cat <<'HELP'
-Usage: scripts/download-steam.sh [--help | --bootstrap | --metadata | --session | --download APP_ID]
+Usage: scripts/download-steam.sh [--help | --bootstrap | --metadata | --session | --download APP_ID | --download-depot 17440 17442]
 
 --bootstrap       Install the official macOS SteamCMD bootstrap outside the repository.
 --metadata        Query public app/depot metadata anonymously; no game download.
 --session         Open SteamCMD for interactive login and entitlement inspection.
 --download ID     Download/update one selected, owned app using official password prompts.
                   Allowed IDs: 17390, 17440, 24720. Verify entitlements in --session first.
+--download-depot APP DEPOT
+                  Fetch only the verified C&C pair 17440/17442, pinned public manifest.
+                  Refresh --metadata first; no arbitrary app/depot/manifest is accepted.
 
 Environment: SPORE_PRIVATE_ROOT (default ~/Developer/spore-private), STEAMCMD
-(path to an installed official client), SPORE_STEAM_MIN_FREE_GIB (default 15).
+(path to an installed official client), SPORE_STEAM_MIN_FREE_GIB (default 15 for
+full apps, 1 for the 98 MB C&C depot).
 Passwords and Steam Guard codes must ONLY be entered at the official client prompt.
 Do not run authenticated modes through logging, screen recording, tee, or an agent PTY.
 HELP
@@ -27,6 +31,13 @@ case "$mode" in
     --bootstrap|--metadata|--session) [ "$#" -eq 1 ] || { usage >&2; exit 2; } ;;
     --download) [ "$#" -eq 2 ] || { usage >&2; exit 2; }
         case "$2" in 17390|17440|24720) app=$2 ;; *) fail 'Unsupported app ID.' ;; esac ;;
+    --download-depot) [ "$#" -eq 3 ] || { usage >&2; exit 2; }
+        [ "$2/$3" = 17440/17442 ] || fail 'Unsupported app/depot pair; only 17440/17442 is verified.'
+        app=17440
+        depot=17442
+        # Confirmed by Valve's public app_info_print 17440 on 2026-12-03.
+        manifest=3892096300264012694
+        ;;
     *) usage >&2; exit 2 ;;
 esac
 # Resolve before creation so a symlink cannot place private data inside the checkout.
@@ -59,6 +70,8 @@ for value in sys.argv[2:]:
             break
         if part.is_symlink():
             sys.exit(f'Symlink in private write destination: {part}')
+        if (part / '.git').exists() or (part / '.git').is_symlink():
+            sys.exit(f'Private write destination is inside a Git checkout: {part}')
 PYPATH
 }
 # tar and Steam may write nested paths. Reject pre-existing links in the subtree
@@ -71,6 +84,8 @@ for parent, dirs, files in os.walk(sys.argv[1], followlinks=False):
         path = pathlib.Path(parent, name)
         if path.is_symlink():
             sys.exit(f'Symlink in mutable destination tree: {path}')
+        if name == '.git':
+            sys.exit(f'Git checkout in mutable destination tree: {path}')
 PYTREE
 }
 CLIENT=${STEAMCMD:-"$PRIVATE/downloads/steamcmd-macos/steamcmd.sh"}
@@ -150,14 +165,20 @@ Public depot metadata is not ownership evidence. Never use app_license_request h
 HELP
     exec "$CLIENT" +@sSteamCmdForcePlatformType windows
 fi
-install="$PRIVATE/steam/apps/$app"
+default_min_gib=15
+if [ "$mode" = --download-depot ]; then
+    install="$PRIVATE/steam/depots/$app/$depot/$manifest"
+    default_min_gib=1
+else
+    install="$PRIVATE/steam/apps/$app"
+fi
 seal="$install.inventory-sealed"
 if [ -e "$seal" ] || [ -L "$seal" ]; then
     fail 'This installation was inventoried and sealed. Use a new SPORE_PRIVATE_ROOT snapshot for further downloads.'
 fi
 check_destinations "$install"
 check_tree_links "$install"
-min_gib=${SPORE_STEAM_MIN_FREE_GIB:-15}
+min_gib=${SPORE_STEAM_MIN_FREE_GIB:-$default_min_gib}
 case "$min_gib" in ''|*[!0-9]*) fail 'SPORE_STEAM_MIN_FREE_GIB must be a positive integer.' ;; esac
 [ "$min_gib" -gt 0 ] || fail 'Minimum free space must be positive.'
 python3 - "$PRIVATE" "$min_gib" <<'PY'
@@ -169,6 +190,9 @@ if free < minimum:
 PY
 mkdir -p "$install"
 printf 'Selected app: %s. Destination: %s\n' "$app" "$install"
+if [ "$mode" = --download-depot ]; then
+    printf 'Depot: %s. Pinned manifest: %s. Refresh --metadata before acquisition.\n' "$depot" "$manifest"
+fi
 printf 'Confirm ownership using --session first. Valve will enforce actual access.\n'
 printf 'Steam account name (NOT your password): '
 IFS= read -r account
@@ -176,6 +200,13 @@ IFS= read -r account
 case "$account" in ''|*[!a-zA-Z0-9_@.-]*) fail 'Enter only a Steam account name; do not enter a password.' ;; esac
 # No password, guard code, or session token is accepted, saved, or placed in argv.
 # licenses_for_app displays official entitlement information; app_update enforces it.
+if [ "$mode" = --download-depot ]; then
+    # Official help specifies destination as argument five. Zero requests no delta.
+    # Do not use force_install_dir: download_depot has its own destination argument.
+    exec "$CLIENT" +@sSteamCmdForcePlatformType windows +@ShutdownOnFailedCommand 1 \
+        +login "$account" +licenses_for_app 17390 +licenses_for_app "$app" \
+        +download_depot "$app" "$depot" "$manifest" 0 "$install" +quit
+fi
 exec "$CLIENT" +@sSteamCmdForcePlatformType windows +@ShutdownOnFailedCommand 1 \
     +force_install_dir "$install" +login "$account" +licenses_for_app 17390 \
     +licenses_for_app "$app" +app_update "$app" validate +quit

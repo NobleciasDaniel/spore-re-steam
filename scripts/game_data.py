@@ -16,6 +16,7 @@ import sys
 
 REPO = Path(__file__).resolve().parents[1]
 PROFILES = json.loads((REPO / "config/editions.json").read_text())["profiles"]
+OBSERVED = json.loads((REPO / "config/editions.json").read_text()).get("observed_images", [])
 APP_IDS = ("17390", "17440", "24720")
 FOLDERS = ("Data", "DataEP1", "SporebinEP1", "bp1content")
 REQUIRED_ASSETS = ("Data/Spore_Game.package", "Data/Spore_Graphics.package",
@@ -160,8 +161,11 @@ def inspect(root):
         inventory.append(entry)
         if path.name.lower() == "sporeapp.exe":
             match = next((p for p in PROFILES if p["sha256"] == entry["sha256"]), None)
+            observed = next((p for p in OBSERVED if p["sha256"] == entry["sha256"]), None)
             executables.append({**entry, **pe_info(path), "profile": match["id"] if match else None,
-                                "version": "3.1.0.22" if match else None})
+                                "edition": match["id"] if match else observed["id"] if observed else None,
+                                "version": "3.1.0.22" if match else observed["version"] if observed else None,
+                                "status": match.get("status", "unverified") if match else observed["status"] if observed else "unknown"})
         if path.name in {"appmanifest_" + appid + ".acf" for appid in APP_IDS}:
             info = manifest_info(path)
             if info:
@@ -216,8 +220,15 @@ def write_json(path, report):
 def seal_acquisition(root, report):
     """Mark wrapper-managed originals after inventory without touching their bytes."""
     root = private_path(root)
-    managed = private_path(os.environ.get("SPORE_PRIVATE_ROOT", "~/Developer/spore-private")) / "steam/apps"
-    if root.parent == managed and root.name in APP_IDS:
+    private = private_path(os.environ.get("SPORE_PRIVATE_ROOT", "~/Developer/spore-private"))
+    managed = private / "steam/apps"
+    try:
+        parts = root.relative_to(private).parts
+    except ValueError:
+        parts = ()
+    depot = (len(parts) == 5 and parts[:2] == ("steam", "depots") and parts[2] in APP_IDS
+             and parts[3].isdigit() and parts[4].isdigit())
+    if (root.parent == managed and root.name in APP_IDS) or depot:
         marker = root.with_name(root.name + ".inventory-sealed")
         if marker.is_symlink():
             raise ValueError("Inventory seal must not be a symlink")

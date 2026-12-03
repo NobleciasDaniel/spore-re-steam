@@ -46,6 +46,16 @@ class GameDataTests(unittest.TestCase):
             game.prepare([self.root], dest)
         self.assertFalse(dest.exists())
 
+    def test_observed_steam_identity_is_not_a_supported_profile(self):
+        profiles = self.fixture()
+        observed = [{**profiles[0], "id": "steam-synthetic", "version": "test", "status": "unsupported"}]
+        with patch.object(game, "OBSERVED", observed):
+            exe = game.inspect(self.root)["executables"][0]
+            self.assertEqual(exe["edition"], "steam-synthetic")
+            self.assertIsNone(exe["profile"])
+            with self.assertRaisesRegex(ValueError, "Unsupported"):
+                game.verify(self.root)
+
     def test_missing_game(self):
         with self.assertRaisesRegex(ValueError, "Missing required"):
             game.verify(self.root)
@@ -158,6 +168,15 @@ class GameDataTests(unittest.TestCase):
         result = subprocess.run(["bash", str(ROOT / "scripts/build-native.sh"), "OUT=" + str(ROOT)],
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, 2)
+
+    def test_managed_depot_inventory_creates_sibling_seal(self):
+        depot = self.root / "steam/depots/17440/17442/123"
+        depot.mkdir(parents=True)
+        report = self.root / "reports/depot.json"
+        game.write_json(report, {})
+        with patch.dict(os.environ, {"SPORE_PRIVATE_ROOT": str(self.root)}):
+            game.seal_acquisition(depot, report)
+        self.assertTrue(depot.with_name("123.inventory-sealed").is_file())
 
     def test_packager_rejects_repo_output_before_build(self):
         result = subprocess.run(["bash", str(ROOT / "scripts/package-apk.sh")], text=True,

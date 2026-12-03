@@ -3,6 +3,7 @@ import errno
 import os
 import pty
 import select
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -21,12 +22,13 @@ class SteamDownloadTests(unittest.TestCase):
             return subprocess.run(['bash', str(SCRIPT), *args], env=env,
                                   text=True, capture_output=True)
 
-    def run_pty(self, *args, minimum='100000000', private=None, capture_stderr=False):
-        """A synthetic client only; no Steam account input is ever supplied."""
+    def run_pty(self, *args, minimum='100000000', private=None, capture_stderr=False,
+                account=None, expect_client=False):
+        """Only a fake client and explicitly fabricated account names are used."""
         with tempfile.TemporaryDirectory() as temp:
             sentinel = Path(temp) / 'client-ran'
             client = Path(temp) / 'fake-steamcmd'
-            client.write_text('#!/bin/sh\nprintf ran > "' + str(sentinel) + '"\n')
+            client.write_text('#!/bin/sh\nprintf \'%s\\n\' "$@" > "' + str(sentinel) + '"\n')
             client.chmod(0o700)
             env = dict(os.environ, SPORE_PRIVATE_ROOT=str(private or temp),
                        STEAMCMD=str(client), SPORE_STEAM_MIN_FREE_GIB=minimum)
@@ -35,6 +37,8 @@ class SteamDownloadTests(unittest.TestCase):
                 child = subprocess.Popen(['bash', str(SCRIPT), *args], env=env,
                                          stdin=slave, stdout=slave,
                                          stderr=subprocess.PIPE if capture_stderr else slave)
+                if account is not None:
+                    os.write(master, (account + '\n').encode())
                 try:
                     _, stderr = child.communicate(timeout=10)
                 except subprocess.TimeoutExpired:
@@ -52,8 +56,12 @@ class SteamDownloadTests(unittest.TestCase):
                     if not part:
                         break
                     output.extend(part)
+                combined = output.decode() + (stderr or b'').decode()
+                if expect_client:
+                    self.assertTrue(sentinel.exists(), combined)
+                    return child.returncode, combined, sentinel.read_text().splitlines()
                 self.assertFalse(sentinel.exists(), 'Guard must run before SteamCMD')
-                return child.returncode, output.decode() + (stderr or b'').decode()
+                return child.returncode, combined
             finally:
                 if slave is not None:
                     os.close(slave)
@@ -152,6 +160,77 @@ class SteamDownloadTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('outside every Git checkout', result.stderr)
 
+    def test_depot_download_rejects_unverified_pairs_and_extra_arguments(self):
+        for args in [('17390', '17442'), ('17440', '17391'), ('24720', '17442'),
+                     ('17440', '17442', 'unverified-manifest')]:
+            with self.subTest(args=args):
+                result = self.run_script('--download-depot', *args)
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_depot_download_constructs_exact_pinned_command(self):
+        if shutil.disk_usage(tempfile.gettempdir()).free < 1024**3:
+            self.skipTest('Positive command test requires the 1 GiB free-space guard')
+        with tempfile.TemporaryDirectory() as temp:
+            # Spaces exercise argv boundaries without relying on shell concatenation.
+            private = Path(temp) / 'private storage'
+            code, output, args = self.run_pty('--download-depot', '17440', '17442',
+                                            private=private, minimum='1',
+                                            account='synthetic_fixture_account', expect_client=True)
+            destination = private.resolve() / 'steam/depots/17440/17442/3892096300264012694'
+            self.assertEqual(code, 0, output)
+            self.assertEqual(args, [
+                '+@sSteamCmdForcePlatformType', 'windows', '+@ShutdownOnFailedCommand', '1',
+                '+login', 'synthetic_fixture_account', '+licenses_for_app', '17390',
+                '+licenses_for_app', '17440', '+download_depot', '17440', '17442',
+                '3892096300264012694', '0', str(destination), '+quit'])
+            self.assertTrue(destination.is_dir())
+            self.assertNotIn('+app_update', args)
+            self.assertNotIn('+force_install_dir', args)
+
+    def test_full_app_command_is_preserved(self):
+        if shutil.disk_usage(tempfile.gettempdir()).free < 1024**3:
+            self.skipTest('Positive command test requires the 1 GiB free-space guard')
+        with tempfile.TemporaryDirectory() as temp:
+            code, output, args = self.run_pty('--download', '24720', private=temp,
+                                            minimum='1', account='synthetic_fixture_account',
+                                            expect_client=True)
+            destination = Path(temp).resolve() / 'steam/apps/24720'
+            self.assertEqual(code, 0, output)
+            self.assertEqual(args, [
+                '+@sSteamCmdForcePlatformType', 'windows', '+@ShutdownOnFailedCommand', '1',
+                '+force_install_dir', str(destination), '+login', 'synthetic_fixture_account',
+                '+licenses_for_app', '17390', '+licenses_for_app', '24720',
+                '+app_update', '24720', 'validate', '+quit'])
+
+    def test_sealed_depot_snapshot_prevents_client_launch(self):
+        for symlink in (False, True):
+            with self.subTest(symlink=symlink), tempfile.TemporaryDirectory() as temp:
+                seal = Path(temp) / 'steam/depots/17440/17442/3892096300264012694.inventory-sealed'
+                seal.parent.mkdir(parents=True)
+                if symlink:
+                    seal.symlink_to(Path(temp) / 'nonexistent')
+                else:
+                    seal.write_text('{"schema": 1, "report": "synthetic-report.json"}')
+                code, output = self.run_pty('--download-depot', '17440', '17442', private=temp)
+                self.assertNotEqual(code, 0)
+                self.assertIn('inventoried and sealed', output)
+
+    def test_depot_write_symlink_prevents_client_launch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            link = Path(temp) / 'steam/depots'
+            link.parent.mkdir(parents=True)
+            link.symlink_to(ROOT, target_is_directory=True)
+            code, output = self.run_pty('--download-depot', '17440', '17442', private=temp)
+        self.assertNotEqual(code, 0)
+        self.assertIn('Symlink in private write destination', output)
+
+    def test_depot_git_ancestor_prevents_client_launch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / 'steam/depots/.git').mkdir(parents=True)
+            code, output = self.run_pty('--download-depot', '17440', '17442', private=temp)
+        self.assertNotEqual(code, 0)
+        self.assertIn('inside a Git checkout', output)
+
     def test_help_needs_no_client(self):
         result = self.run_script('--help')
         self.assertEqual(result.returncode, 0)
@@ -181,7 +260,8 @@ class SteamDownloadTests(unittest.TestCase):
         self.assertIn('outside', result.stderr)
 
     def test_authenticated_modes_reject_output_capture(self):
-        for args in [('--session',), ('--download', '24720')]:
+        for args in [('--session',), ('--download', '24720'),
+                     ('--download-depot', '17440', '17442')]:
             with self.subTest(args=args):
                 result = self.run_script(*args, client='/usr/bin/true')
                 self.assertNotEqual(result.returncode, 0)
