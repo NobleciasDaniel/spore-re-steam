@@ -71,8 +71,13 @@ The historical executable imports `SteamApps`, `SteamAPI_Shutdown`, and
 The executable-only download does not contain its companion DLLs. Both
 `steam_api.dll` copies in the separately sealed current installation export those
 three names; export presence does not establish historical provenance, complete
-interface compatibility, or successful authentication. No DLL was copied or
-substituted.
+interface compatibility, or successful authentication. Follow-up official
+acquisition of `*.dll` from the same historical manifest now confirms that its
+`steam_api.dll` is byte-identical to those current copies:
+`7ac1090d725dcbd3580909d05258944aa98a6c13ba4fd3a17bd0e67e54252d06`.
+The five historical DLL files are separately inventoried/sealed; no DLL was
+substituted into either original installation. Matching bytes still do not
+provide a working Steam host or prove Android authentication.
 
 The current GOG host's constant-success Steam replacements are not a legitimate
 implementation for this Steam experiment. No generated game code is linked with
@@ -118,7 +123,7 @@ All C, logs, metadata and provenance remain private. Output contains
 runtime/authentication/coverage claims. The normal managed builder rejects this
 directory, including if its analysis receipt is renamed to `provenance.json`.
 No launch, APK packaging, runtime linking or authentication substitute occurs.
-Object-only compilation is a later syntax/code-generation check, not execution.
+Object-only compilation is a syntax/code-generation check, not execution.
 
 ## Validation and next gates
 
@@ -129,10 +134,51 @@ They use fabricated input bytes and a fake generator; they do not translate the
 game. Original-file hashing, PE parsing, IAT resolution and bounded helper
 inspection are the separately executed read-only measurements above.
 
-The next gates are a completed, audited private Ghidra export; real private C
-generation; inspection of all emitted trap types and missing targets; and ARM64
-object compilation. The recompiler may exit successfully while emitting
-`RecompUnimplemented` traps, including undecoded control-flow paths, so its exit
-status alone cannot certify coverage. Only after the instruction/runtime gaps and
-genuine Steam integration are addressed can linking or gameplay become meaningful
-validation targets. No such result is claimed here.
+## Interpretation of the first real translation
+
+The completed private generation produced 57,663 functions, including 34 discovered
+direct-call/jump entries, in 253 parts plus the table. Its printed summary reported
+zero unsupported instructions. A separate generated-source audit nevertheless
+found **28 `RecompUnimplemented` sites in 24 functions**.
+
+At source revision `1be0861`, all 254 generated C units (530,710,261 bytes)
+compiled to verified AArch64 relocatable objects (105,489,392 bytes). Actual
+NDK r28c O2/TSO compilation with eight jobs completed in 67.402 seconds.
+Source/input provenance passed before and after; no linking or execution occurred.
+
+Independent inspection of every site's original PE bytes resolves this apparent
+contradiction: all 28 sites refer to the original x86 **INT3 breakpoint instruction**
+(`0xcc`), representing **27 unique addresses**. All lie within the recompiler's
+decoding extents. None of these sites is an invalid instruction encoding or a
+missed next-function boundary.
+
+- **13 addresses follow non-returning control transfers:** 11 after
+  `MSVCR90.dll!_CxxThrowException`, one after `longjmp`, and one after `exit` plus
+  an otherwise unreachable stack-pop instruction. These are consistent with
+  defensive/padding breakpoints on paths that should not resume normally; they
+  do not certify the corresponding exception/termination runtime behavior.
+- **14 unique addresses are reached by original conditional control flow.**
+  They account for 15 emitted sites because one breakpoint receives both a
+  fall-through terminator and a branch-target terminator. They must not be
+  discarded as harmless padding or assumed unreachable.
+
+The cause is explicit in `FunctionCompiler.decode`: it stops at INT3 before
+instruction emission. Its separate `Unsupported` counter only counts emission
+failures; later generated branch/fall-through trap terminators are not included.
+Thus the summary's zero is not a complete count of generated traps. The generic
+messages "fell into undecoded bytes" and "branch into undecoded bytes" obscure
+the original breakpoint classification in this instance.
+
+**No traps, conditionals, metadata or translator semantics were changed.** The
+current host's fatal diagnostic is not demonstrated to reproduce Windows
+breakpoint exceptions, debugger continuation or structured exception handling.
+Microsoft documents that breakpoint exceptions can be handled rather than always
+terminating. [Breakpoint exception handling](https://learn.microsoft.com/en-us/windows/win32/debug/using-an-exception-handler),
+[x86 breakpoint intrinsic](https://learn.microsoft.com/en-us/cpp/intrinsics/debugbreak).
+
+A future diagnostic-only improvement could separately report original INT3,
+failed decoding, emitted trap sites and unique guest addresses, with synthetic
+conditional/noreturn/boundary tests. These observations do not justify removing
+fault paths or regenerating code merely to change messages. Runtime instruction
+semantics, exception behavior, complete function coverage and genuine Steam
+integration remain separate validation gates before linking or gameplay claims.

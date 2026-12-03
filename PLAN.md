@@ -52,3 +52,9 @@ remains a regression constraint, not the active acquisition or delivery route.
    source-only tests or third-party compatibility reports as this game's success.
 
 See STEAM_BUILD_OPTIONS.md and STEAM_RUNTIME_OPTIONS.md for evidence and limits.
+
+Historical acquisition and read-only Ghidra export have now completed. The next
+concrete gate is the isolated static-analysis experiment documented in
+STEAM_LEGACY_ANALYSIS.md: translate the original historical image and compile
+ARM64 objects while keeping normal APK/profile activation blocked. Audit coverage
+and semantics separately from actual Steam client integration.

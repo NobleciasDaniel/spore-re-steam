@@ -76,8 +76,15 @@ Silicon completed: the exporter compiled against real APIs, a synthetic PE32
 was analyzed with the native decompiler, and the expected three functions were
 exported. Negative destination/input checks also passed. See
 [GHIDRA_VALIDATION.md](GHIDRA_VALIDATION.md) for exact tool hashes and commands.
-Real game function coverage, upstream-analysis equivalence and game
-recompilation remain unverified.
+The historical Steam image subsequently completed real Ghidra analysis:
+57,629 exported functions, with an independent body-shape audit and private
+receipt binding executable/CSV/exporter hashes. The isolated analysis workflow
+translated 57,663 functions and compiled all 254 generated C units to ARM64
+objects. Full function coverage, upstream-analysis equivalence, genuine Steam
+runtime and gameplay remain unverified. See
+[STEAM_LEGACY_ANALYSIS.md](STEAM_LEGACY_ANALYSIS.md) for scope and original INT3
+trap classification. These artifacts are deliberately rejected by normal
+game-build provenance checks.
 
 Ghidra can return process exit 0 after a post-script exception. Automation must
 check the expected new CSV, schema/function count and logs for `REPORT SCRIPT

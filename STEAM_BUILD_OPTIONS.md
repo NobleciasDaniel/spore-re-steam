@@ -67,7 +67,7 @@ that dependent path and seek a publisher-supported build or authorization.
 This is a constraint on the current implementation, not proof that all future
 Steam compatibility is impossible.
 
-### 2. A historical Steam build — concrete lead, not verified access
+### 2. A historical Steam build — acquired and statically translated
 
 The ModAPI Launcher Kit maintainers document Steam Galactic Adventures
 `3.1.0.22` as a supported version for their mod tools and identify depot `24721`,
@@ -91,14 +91,16 @@ it has no ownership/protection requirement. File size is not a secure identity.
 
 No SHA-256 or PE import listing for the historical executable was found in the
 reviewed maintainer version/classification sources. The source groups versions
-by size, not a cryptographic hash. An independently acquired original file is
-still required to determine its actual section layout, imports and hash.
+by size, not a cryptographic hash. The subsequent independently acquired original
+now supplies those measurements in STEAM_FINDINGS.md.
 
-This supplies a specific historical candidate for an entitlement-enforced
-official Steam download, if Valve still makes it available to the user's
-account. No such download was attempted during this investigation. Current
-availability, executable hash, protection requirements, and static-recompiler
-compatibility are all unverified. A `3.1.0.22` Steam executable must not be
+Follow-up acquisition through the official client succeeded for the owner's
+account. The measured SHA-256 is
+`99e5de9e5891421e518526080671844775198e0b6b125e8b71d54df821ce03c1`.
+Ghidra exported 57,629 functions; an isolated analysis workflow translated 57,663
+functions and compiled all 254 generated C units to Android ARM64 objects.
+Protection/runtime behavior, complete coverage and gameplay remain unverified.
+A `3.1.0.22` Steam executable must not be
 treated as the existing GOG `3.1.0.22` profile merely because its version matches.
 Preserve historical files in a new private directory rather than replacing
 the current originals. No unofficial replacement executable is a substitute.
@@ -118,7 +120,8 @@ restricting downloads to matching files, with `*.exe;*.dll` as its example.
 Setting it to `*.exe`, querying it, and resetting it to the empty string all
 succeeded in a help-only session. The exact transcript is the private report
 `steamcmd-historical-filter-help.txt`. Download filtering itself was not yet
-tested in that help-only session.
+tested in that help-only session. The subsequent actual download confirmed two
+executable files totaling 25,367,248 bytes, without the full expansion assets.
 
 Thus an authenticated official-client acquisition can set `*.exe` before the
 pinned historical depot request and use a fresh private destination. This

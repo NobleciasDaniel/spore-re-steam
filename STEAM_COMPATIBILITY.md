@@ -22,6 +22,14 @@ installation manifest. The base image is 1.3.0.29 and GA is 3.1.0.29. Both are
 now identified by exact hash as observed, unsupported images; see
 [STEAM_FINDINGS.md](STEAM_FINDINGS.md) for structural evidence and alternatives.
 
+Follow-up: the historical Steam GA `3.1.0.22` executable was acquired separately
+through Valve's official client, inventoried, and sealed. Its exact observed hash
+is `99e5de9e5891421e518526080671844775198e0b6b125e8b71d54df821ce03c1`.
+Unlike the measured 2024 image, its entry is in ordinary `.text` and it has no
+`.bind` section. It remains unsupported: directly analyzable bytes are not proof
+of correct translation or authentic Steam runtime integration. The Steam API
+imports remain present and must retain their genuine behavior.
+
 ## Matrix
 
 | Input/environment | Confirmed | Remaining |
@@ -29,10 +37,11 @@ now identified by exact hash as observed, unsupported images; see
 | Exact GOG Collection target | Existing address configuration and SHA-256 | Private executable, validated metadata, local gameplay |
 | Steam base 17390 | Entitlement and base depot downloaded through GA; inventory/PE version identified | Authorized analyzable executable/runtime path; base-only image cannot substitute for GA |
 | Steam Galactic Adventures 24720 | Entitlement, Windows download, full inventory and read-only PE inspection | Protected-build compatibility obstacle; distinct verified profile/runtime path |
-| Steam Creepy & Cute 17440 | Active entitlement; depots identified | Separate inventory and careful asset selection; older base manifest |
+| Steam GA historical 3.1.0.22 | Authorized partial download, exact identity, 57,663 functions translated, all 254 generated C units compiled to ARM64 objects | Exception/indirect-flow coverage and genuine Steam runtime; not a supported launch profile or playable APK |
+| Steam Creepy & Cute 17440 | Active entitlement; primary17442 acquired separately, 98,031,459-byte DBPF package inventoried/sealed | Verified staging with compatible Steam runtime and in-game availability |
 | macOS arm64 to Android ARM64 | Real dependency and 22 runtime-object compilation | Generated game table, final linking and playable APK |
 | Linux x86_64 | Source-only synthetic tests passed on actual Ubuntu CI | Full Linux game build/runtime not executed |
-| Target Android phone | Test procedure and non-destructive tooling prepared | Device connection, installation, gameplay and saves |
+| Target Android phone | Authorized ADB connection; Android17/API37, ARM64, Adreno840 and Vulkan1.4 advertised | Actual application graphics, Steam initialization, installation, gameplay and saves |
 
 ## Private inventory and preparation
 

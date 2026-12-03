@@ -131,3 +131,13 @@ checks using synthetic inputs only. Evidence goes into a fresh private directory
 under `SPORE_PRIVATE_ROOT/artifacts`, and the disposable signing key is removed
 on exit. Its resource-only APK is deliberately not runnable; never install or
 present it as a game build. The smoke test needs no game data or device.
+
+## Historical Steam analysis experiment
+
+The separate workflow in [STEAM_LEGACY_ANALYSIS.md](STEAM_LEGACY_ANALYSIS.md)
+requires the exact historical Steam executable and a validated private Ghidra
+receipt. It has generated real game-derived C and compiled all 254 units to
+Android ARM64 objects on the M4 Max. It does not enable `make android`, normal
+APK packaging, a runnable Steam profile or the GOG host's Steam replacements.
+Artifacts and reproducibility receipts stay outside Git. Genuine Steam client
+integration and original runtime/exception behavior remain separate gates.
