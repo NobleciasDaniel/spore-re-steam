@@ -2,9 +2,9 @@
 
 | Blocker | Evidence | Next action |
 | --- | --- | --- |
-| Private game inputs downloading | Official app 24720 acquisition in progress; installation not yet marked complete | Wait for Valve completion, then inventory immutable originals |
-| Recompilation metadata absent | `re/decomp/functions.csv` and referenced Ghidra exporter absent from upstream | Obtain metadata with provenance or independently regenerate and validate it |
-| Steam executable unsupported | Only exact GOG SHA-256 and fixed addresses configured | Inventory legally acquired Steam executables; analyze without bypassing authentication or DRM |
+| Steam executable/runtime path unsupported | Downloaded GA3.1.0.29 has `.bind` entry, near-maximal `.text` entropy and Steam imports; upstream uses GOG replacement API stubs | Obtain a publisher-authorized analyzable image or establish real authentication-preserving runtime support; see STEAM_FINDINGS.md |
+| Game-specific recompilation metadata absent | Original `functions.csv` not published; replacement exporter verified with real Ghidra only on synthetic PE32 | Analyze a legitimate compatible image and validate function coverage; do not analyze obfuscated bytes as if they were known game code |
+| C&C asset completeness | Optional17441 downloaded but `bp1content` absent; separately owned17442 not yet acquired | Retrieve only the authorized missing depot, avoiding the older duplicated base |
 | Physical device unavailable | `adb devices -l` lists no devices | Owner connects and authorizes the target phone |
 | Licensing unclear | No LICENSE/COPYING in tracked upstream files | Preserve notices; no new license grant or release; clarify redistribution rights before distribution |
 
@@ -14,7 +14,9 @@ Synthetic tests and build-tool smoke tests cannot establish game compatibility.
 Resolved: GitHub CLI authentication/fork/push; initial disk shortage (authorized
 regenerable cache cleanup yielded approximately 28 GiB free before downloads);
 missing host CMake/Ninja/Meson/glslang; native macOS NDK discovery; official
-macOS SteamCMD startup; reported Steam entitlements for all three applications.
+macOS SteamCMD startup; reported Steam entitlements for all three applications;
+base/GA acquisition, exact inventory/version identification; real Ghidra export
+validation and native Mac analysis tooling.
 
 The computer-use tool cannot control Terminal and cannot launch the non-running
 Steam desktop app in this environment. The owner initiated the official download

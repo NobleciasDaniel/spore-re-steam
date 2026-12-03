@@ -71,6 +71,16 @@ Do not enter guessed Steam helper addresses into a profile. `find_helpers.py` ca
 
 Executed on the development Mac: Java compilation of the exporter against synthetic API interface stubs, followed by a synthetic function export. Checks passed for four-column CSV output and non-thunk preservation, name sanitation, refusing an existing file, refusing Git/worktree and symlinked Git destinations, requiring an absolute destination, and temporary-file cleanup. The temporary harness was stored privately, not in upstream source.
 
-Not executed: compilation against a real Ghidra installation, headless PE import, real function analysis, metadata coverage equivalence, or game recompilation. Interface stubs verify Java syntax and the export/storage logic only, not Ghidra ABI compatibility.
+Follow-up validation with official Ghidra 12.2 and private Temurin 25 on Apple
+Silicon completed: the exporter compiled against real APIs, a synthetic PE32
+was analyzed with the native decompiler, and the expected three functions were
+exported. Negative destination/input checks also passed. See
+[GHIDRA_VALIDATION.md](GHIDRA_VALIDATION.md) for exact tool hashes and commands.
+Real game function coverage, upstream-analysis equivalence and game
+recompilation remain unverified.
+
+Ghidra can return process exit 0 after a post-script exception. Automation must
+check the expected new CSV, schema/function count and logs for `REPORT SCRIPT
+ERROR`/other errors; exit status alone does not establish export success.
 
 Before declaring the original build reproducible, record analysis options and function counts, compare available upstream metadata if the maintainer provides it, inspect supplemental candidates, regenerate C, review unsupported-instruction totals, compile, and exercise every required gameplay stage. A populated CSV alone does not meet that criterion.

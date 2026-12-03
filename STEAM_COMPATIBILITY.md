@@ -16,18 +16,22 @@ The owner provided official SteamCMD output confirming active entitlements for
 17390, 17440 and 24720. Personal purchase/account fields are intentionally not
 recorded. Official anonymous depot metadata and the acquisition mechanism were
 independently queried; see [STEAM_ACQUISITION.md](STEAM_ACQUISITION.md).
-No local Steam executable has been inventoried yet.
+The authorized app 24720 download completed with Steam state 4 and build
+16096027. Its 1,459-file inventory totals 6,151,061,962 bytes including the
+installation manifest. The base image is 1.3.0.29 and GA is 3.1.0.29. Both are
+now identified by exact hash as observed, unsupported images; see
+[STEAM_FINDINGS.md](STEAM_FINDINGS.md) for structural evidence and alternatives.
 
 ## Matrix
 
 | Input/environment | Confirmed | Remaining |
 | --- | --- | --- |
 | Exact GOG Collection target | Existing address configuration and SHA-256 | Private executable, validated metadata, local gameplay |
-| Steam base 17390 | Active entitlement reported by official client; depots identified | Download/inventory; base-only executable cannot substitute for GA |
-| Steam Galactic Adventures 24720 | Active entitlement; Windows content available in metadata | Download, binary analysis, distinct runtime profile if feasible |
+| Steam base 17390 | Entitlement and base depot downloaded through GA; inventory/PE version identified | Authorized analyzable executable/runtime path; base-only image cannot substitute for GA |
+| Steam Galactic Adventures 24720 | Entitlement, Windows download, full inventory and read-only PE inspection | Protected-build compatibility obstacle; distinct verified profile/runtime path |
 | Steam Creepy & Cute 17440 | Active entitlement; depots identified | Separate inventory and careful asset selection; older base manifest |
 | macOS arm64 to Android ARM64 | Real dependency and 22 runtime-object compilation | Generated game table, final linking and playable APK |
-| Linux x86_64 | Discovery/default behavior covered synthetically | Full Linux build/runtime not executed |
+| Linux x86_64 | Source-only synthetic tests passed on actual Ubuntu CI | Full Linux game build/runtime not executed |
 | Target Android phone | Test procedure and non-destructive tooling prepared | Device connection, installation, gameplay and saves |
 
 ## Private inventory and preparation

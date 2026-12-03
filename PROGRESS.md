@@ -39,3 +39,24 @@
 - Official Ghidra/JDK acquisition and real synthetic PE analysis validation are
   in progress. No claim of actual game metadata generation yet.
 - Source-only CI configured for Ubuntu and macOS; first run pending.
+
+## Acquired Steam build and analysis result
+
+- Steam completed app 24720, public build 16096027, with installed depots 17391,
+  17441, 24721, 24729 matching the queried public manifests.
+- Inventoried 1,459 files (6,151,061,962 bytes). Originals were sealed against
+  wrapper updates and a repeated hash inventory confirmed they stayed unchanged.
+- Read-only PE inspection identified base 1.3.0.29 and GA 3.1.0.29. Exact hashes
+  are recorded as unsupported observed editions, never supported profiles.
+- Independent analysis confirmed `.bind` entrypoints and nearly maximal `.text`
+  entropy. The existing GOG API replacements are not Steam authentication.
+- Managed generation, verification and preparation all rejected the actual
+  unsupported GA executable as intended; no protected code was transformed.
+- Ghidra 12.2, private native Temurin 25 and built macOS native components now
+  export the expected three synthetic PE32 functions using real Ghidra APIs.
+- Ubuntu source-only CI passed. Hosted macOS remains queued; local macOS tests
+  and real build-tool/dependency checks have completed.
+- Latest full local source suite: 83 tests passed. Host CPU independently
+  confirmed as Apple M4 Max; private environment-version report recorded.
+- Added whitelisted C&C depot-only acquisition to avoid downloading the older
+  duplicated base; 23 acquisition tests include exact official argument checks.

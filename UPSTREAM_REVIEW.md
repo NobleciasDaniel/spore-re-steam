@@ -14,7 +14,7 @@ Inspected on 2026-12-03. Baseline: `f37ac9c70cf7eddc52e7fe9cab23b6709e2d0c5a` (`
 | Dependencies | Recompiler imports Capstone and pefile; upstream has no pinned Python dependency file. Native dependencies include SDL2 2.30.9, DXVK 2.5.3, optional DXVK-native 1.9.2b and Turnip/adrenotools. |
 | Public releases | Eight releases, v0.1.0 through v0.1.7, expose APKs; inspected release assets contain no function CSV or Ghidra database. |
 | License | No tracked LICENSE/COPYING file or license grant in README was found. GitHub repository API reports `license: null`. |
-| Steam support | No Steam binary profile, Steam import implementation, or Steam validation evidence was found in the inspected source. |
+| Steam support | No Steam binary profile or Steam validation evidence was found. `src/native/stubs.cpp` implements GOG-specific replacement Steam imports with constant success/ownership responses; these are not authenticated Steam support and must not be reused for the Steam edition. |
 
 The clean published checkout is **not sufficient to reproduce the original game compilation using the documented commands**: the private game executable and initial analysis metadata are missing. Creating a new exporter addresses the tooling gap, but does not reproduce unknown upstream manual analysis fixes or prove complete function coverage.
 
@@ -35,6 +35,8 @@ The repository is publicly viewable but an open-source license grant has not bee
 The user's Steam ownership permits neither assuming another edition's entitlement nor copying another owner's executable. Keep game files, metadata, generated game C, compiled game-bearing artifacts, credentials and signing keys out of Git and public CI. A release APK being publicly downloadable is not a substitute for establishing a reproducible authorized Steam build. No release is published by this work.
 
 ## Steam feasibility and legitimate alternatives
+
+The downloaded Steam executables have now been inspected without execution or modification. See [STEAM_FINDINGS.md](STEAM_FINDINGS.md) for measured structural evidence, the authentication/runtime blocker, and the distinction between upstream's GOG replacement imports and real Steam integration.
 
 1. Download only entitled Windows content from Valve with interactive authentication. Preserve originals and record app/depot/manifest identifiers, file hashes and layout.
 2. Inspect the real Steam PE version, import table, sections and executable hash. Do not assume that it is byte-identical to GOG or that ownership implies no runtime DRM dependency.

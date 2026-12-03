@@ -1,8 +1,9 @@
 # Instalación y estado de Spore para Android
 
 **Todavía no hay un APK de este fork que haya demostrado funcionar con Steam.**
-Las herramientas de compilación están verificadas parcialmente; falta analizar
-el ejecutable adquirido y probar el juego en el teléfono. No instales los APK
+Las herramientas de compilación están verificadas parcialmente. El ejecutable
+Steam adquirido ya fue identificado y presenta indicios de protección que esta
+arquitectura no admite; falta una vía compatible y pruebas en el teléfono. No instales los APK
 sintéticos usados para comprobar herramientas.
 
 ## Preparar el Mac

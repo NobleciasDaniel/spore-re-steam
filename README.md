@@ -1,5 +1,14 @@
 # spore-re
 
+> Fork status: macOS-to-Android build tooling and legitimate Steam acquisition
+> are implemented. The downloaded Steam Galactic Adventures 3.1.0.29 executable
+> is **not supported** by the existing GOG static-recompilation runtime. No
+> working Steam game APK is claimed. Start with [PLAN.md](PLAN.md),
+> [BUILD_MACOS.md](BUILD_MACOS.md), [STEAM_COMPATIBILITY.md](STEAM_COMPATIBILITY.md),
+> [TEST_RESULTS.md](TEST_RESULTS.md), or the [Spanish guide](INSTALL_ES.md).
+> The upstream README below describes upstream's GOG port, not verified Steam
+> results from this fork. Private game data and generated artifacts stay outside Git.
+
 [Русский](README.ru.md) | English
 
 Native Android port of Spore (with Galactic Adventures). Not an emulator and not Wine: `SporeApp.exe` is statically
