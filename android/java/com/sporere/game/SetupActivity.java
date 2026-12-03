@@ -144,7 +144,8 @@ public class SetupActivity extends Activity {
         }
         java.util.List<String> lack = missing(found);
         if (!lack.isEmpty()) {
-            showHelp(app, shared, found.getAbsolutePath() + " is missing: " + String.join(", ", lack));
+            showHelp(app, shared, found.getAbsolutePath()
+                    + PortText.choose(" is missing: ", " no contiene: ") + String.join(", ", lack));
             return;
         }
         launch(found == app ? null : found);
@@ -301,30 +302,41 @@ public class SetupActivity extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(32), dp(24), dp(32), dp(24));
-        col.addView(text(problem == null ? "Game files not found" : "Some game files are missing", 22, true));
+        col.addView(text(problem == null
+                ? PortText.choose("Game files not found", "No se encontraron los archivos del juego")
+                : PortText.choose("Some game files are missing", "Faltan archivos del juego"), 22, true));
         if (problem != null) {
             TextView p = text(problem, 15, true);
             p.setTextColor(Color.rgb(255, 120, 100));
             col.addView(p);
         }
-        col.addView(text("Copy these folders from your SPORE folder on the PC (GOG version, with Galactic "
+        col.addView(text(PortText.choose(
+                "Copy these folders from your SPORE folder on the PC (GOG version, with Galactic "
                 + "Adventures): SporebinEP1, Data, DataEP1 and bp1content (about 6 GB), to one of these places:",
+                "Copia estas carpetas de tu instalación de SPORE en la computadora (versión GOG, con Galactic "
+                + "Adventures): SporebinEP1, Data, DataEP1 y bp1content (unos 6 GB), a una de estas ubicaciones:"),
                 15, false));
         col.addView(text("1. " + (app != null ? app.getAbsolutePath() : "Android/data/" + getPackageName()
-                + "/files/game") + "\n   The folder exists now. On Android 11+ most file managers cannot open "
-                + "Android/data; copy from a PC over USB, or use option 2.", 14, false));
-        String access = hasSharedAccess() ? "access granted" : "needs file access: tap the button below";
-        col.addView(text("2. " + shared.getAbsolutePath() + "\n   Any file manager can open it (" + access + ").",
-                14, false));
-        col.addView(text("Then tap Check again.", 15, false));
+                + "/files/game") + PortText.choose(
+                "\n   The folder exists now. On Android 11+ most file managers cannot open "
+                + "Android/data; copy from a PC over USB, or use option 2.",
+                "\n   La carpeta ya existe. En Android 11 o posterior, la mayoría de los administradores de archivos "
+                + "no pueden abrir Android/data. Copia desde una computadora por USB o usa la opción 2."), 14, false));
+        String access = hasSharedAccess()
+                ? PortText.choose("access granted", "acceso permitido")
+                : PortText.choose("needs file access: tap the button below", "requiere acceso: pulsa el botón de abajo");
+        col.addView(text("2. " + shared.getAbsolutePath()
+                + PortText.choose("\n   Any file manager can open it (", "\n   Puedes abrirla con un administrador de archivos (")
+                + access + ").", 14, false));
+        col.addView(text(PortText.choose("Then tap Check again.", "Después pulsa Volver a comprobar."), 15, false));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.START);
-        row.addView(button("Check again", this::check));
-        if (!hasSharedAccess()) row.addView(button("Allow file access", this::requestAccess));
-        row.addView(button("Exit", this::finish));
-        row.addView(button("Support on Patreon", () -> openSupport(this)));
+        row.addView(button(PortText.choose("Check again", "Volver a comprobar"), this::check));
+        if (!hasSharedAccess()) row.addView(button(PortText.choose("Allow file access", "Permitir acceso"), this::requestAccess));
+        row.addView(button(PortText.choose("Exit", "Salir"), this::finish));
+        row.addView(button(PortText.choose("Support on Patreon", "Apoyar en Patreon"), () -> openSupport(this)));
         row.addView(button("GitHub", () -> openGitHub(this)));
         col.addView(row);
         TextView credit = text(CREDIT + " \u00b7 " + CREDIT_URL, 12, false);

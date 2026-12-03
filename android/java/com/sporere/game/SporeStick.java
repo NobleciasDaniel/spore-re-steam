@@ -237,6 +237,6 @@ public class SporeStick extends View {
         paint.setColor(argb(0xff, 0xffffff));
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(14 * density * radius / (62 * density));
-        c.drawText(SporeControls.ru() ? "Прыжок" : "Jump", jumpX, jumpY + 5 * density, paint);
+        c.drawText(PortText.choose("Jump", "Прыжок", "Salto"), jumpX, jumpY + 5 * density, paint);
     }
 }

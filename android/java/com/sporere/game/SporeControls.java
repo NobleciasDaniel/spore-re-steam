@@ -63,7 +63,7 @@ public class SporeControls extends View {
     // ---- settings ----
     /** A row of the settings panel; its arrows (or a tap on the row) step through the values. */
     private static final class Setting {
-        final String en, ruLabel, key;
+        final String en, ruLabel, esLabel, key;
         final String[] names;
         final int[] values;
         final boolean engine;  // written to sporere.ini, applies on the next start
@@ -71,10 +71,11 @@ public class SporeControls extends View {
         String[] codes;        // written to sporere.ini as these strings instead of the numbers (language)
         int index;
 
-        Setting(String en, String ruLabel, String key, String[] names, int[] values, int def, boolean engine,
+        Setting(String en, String ruLabel, String esLabel, String key, String[] names, int[] values, int def, boolean engine,
                 boolean ini) {
             this.en = en;
             this.ruLabel = ruLabel;
+            this.esLabel = esLabel;
             this.key = key;
             this.names = names;
             this.values = values;
@@ -89,19 +90,19 @@ public class SporeControls extends View {
         }
 
         String label() {
-            return ru() ? ruLabel : en;
+            return PortText.choose(en, ruLabel, esLabel);
         }
     }
 
-    private static String[] tr(String[] en, String[] ruNames) {
-        return ru() ? ruNames : en;
+    private static String[] tr(String[] en, String[] ruNames, String[] esNames) {
+        return PortText.spanish() ? esNames : PortText.russian() ? ruNames : en;
     }
 
     // The game's language (Data/Locale folders of the GOG release), each in its own language; Auto follows the phone.
     private static final String[] LANG_CODES = {"auto", "en-us", "en-gb", "ru-ru", "de-de", "fr-fr", "es-es", "it-it",
             "pt-br", "pt-pt", "pl-pl", "nl-nl", "cs-cz", "hu-hu", "sv-se", "da-dk", "no-no", "fi-fi", "el-gr", "ja-jp",
             "ko-kr", "zh-cn", "zh-tw", "th-th"};
-    private static final String[] LANG_NAMES = {"Auto", "English (US)", "English (UK)", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439",
+    private static final String[] LANG_NAMES = {PortText.choose("Auto", "Automático"), "English (US)", "English (UK)", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439",
             "Deutsch", "Fran\u00e7ais", "Espa\u00f1ol", "Italiano", "Portugu\u00eas (BR)", "Portugu\u00eas (PT)", "Polski",
             "Nederlands", "\u010ce\u0161tina", "Magyar", "Svenska", "Dansk", "Norsk", "Suomi",
             "\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac", "\u65e5\u672c\u8a9e", "\ud55c\uad6d\uc5b4",
@@ -113,52 +114,58 @@ public class SporeControls extends View {
         return v;
     }
 
-    private static final String[] OFF_ON = tr(new String[] {"Off", "On"}, new String[] {"Выкл", "Вкл"});
+    private static final String[] OFF_ON = tr(new String[] {"Off", "On"}, new String[] {"Выкл", "Вкл"}, new String[] {"No", "Sí"});
     // Engine settings (*) go to sporere.ini and apply on the next start; the others at once.
-    private final Setting sQuality = new Setting("Quality", "Качество", "gpu_tier",
-            tr(new String[] {"Fast", "Balanced", "Pretty"}, new String[] {"Быстро", "Баланс", "Красиво"}),
+    private final Setting sQuality = new Setting("Quality", "Качество", "Calidad", "gpu_tier",
+            tr(new String[] {"Fast", "Balanced", "Pretty"}, new String[] {"Быстро", "Баланс", "Красиво"},
+               new String[] {"Rápido", "Equilibrado", "Alta"}),
             new int[] {0, 1, 2}, 0, true, false);
     // The game draws its interface in pixels of its resolution: a higher one is sharper, with a smaller interface.
-    private final Setting sResolution = new Setting("Resolution", "Разрешение", "render_height",
+    private final Setting sResolution = new Setting("Resolution", "Разрешение", "Resolución", "render_height",
             new String[] {"540p", "600p", "720p", "900p", "1080p"}, new int[] {540, 600, 720, 900, 1080}, 600, true,
             false);
-    private final Setting sFps = new Setting("FPS limit", "Лимит FPS", "fps_limit",
+    private final Setting sFps = new Setting("FPS limit", "Лимит FPS", "Límite FPS", "fps_limit",
             tr(new String[] {"Off", "30", "40", "45", "50", "60", "90", "120"},
-               new String[] {"Выкл", "30", "40", "45", "50", "60", "90", "120"}),
+               new String[] {"Выкл", "30", "40", "45", "50", "60", "90", "120"},
+               new String[] {"No", "30", "40", "45", "50", "60", "90", "120"}),
             new int[] {0, 30, 40, 45, 50, 60, 90, 120}, 60, false, true);
     // The stretch from the render size to the screen: plain, or sharpened (DXVK present shader, dxvk-sharpen.patch).
-    private final Setting sSharpen = new Setting("Sharpness", "Резкость", "sharpen",
+    private final Setting sSharpen = new Setting("Sharpness", "Резкость", "Nitidez", "sharpen",
             tr(new String[] {"Off", "Low", "Medium", "High", "Max"},
-               new String[] {"Выкл", "Слабая", "Средняя", "Сильная", "Макс"}),
+               new String[] {"Выкл", "Слабая", "Средняя", "Сильная", "Макс"},
+               new String[] {"No", "Baja", "Media", "Alta", "Máx."}),
             new int[] {0, 3, 5, 7, 10}, 5, true, false);
     // Off: the CPU prepares the next frame while the GPU draws (smoother on most phones); On: the game's own wait.
-    private final Setting sGpuSync = new Setting("Wait for GPU", "Ждать GPU", "gpu_sync", OFF_ON, new int[] {0, 1}, 0,
+    private final Setting sGpuSync = new Setting("Wait for GPU", "Ждать GPU", "Esperar GPU", "gpu_sync", OFF_ON, new int[] {0, 1}, 0,
             true, false);
     // Full: the whole screen; 16:9: bars at the sides of a long phone; Safe area: clear of the camera cutout and the
     // rounded corners, which cut off the menus' corners otherwise.
-    private final Setting sScreen = new Setting("Screen", "Экран", "screen_fit",
-            tr(new String[] {"Full", "16:9", "Safe area"}, new String[] {"Весь", "16:9", "Без углов"}),
+    private final Setting sScreen = new Setting("Screen", "Экран", "Pantalla", "screen_fit",
+            tr(new String[] {"Full", "16:9", "Safe area"}, new String[] {"Весь", "16:9", "Без углов"},
+               new String[] {"Completa", "16:9", "Área segura"}),
             new int[] {0, 1, 2}, 0, true, false);
-    private final Setting sShowFps = new Setting("Show FPS", "Показывать FPS", "ui_fps", OFF_ON, new int[] {0, 1}, 0,
+    private final Setting sShowFps = new Setting("Show FPS", "Показывать FPS", "Mostrar FPS", "ui_fps", OFF_ON, new int[] {0, 1}, 0,
             false, false);
-    private final Setting sMode = new Setting("Touch mode", "Касания", "ui_touchpad",
-            tr(new String[] {"Direct", "Touchpad"}, new String[] {"Прямые", "Тачпад"}), new int[] {0, 1}, 0, false,
+    private final Setting sMode = new Setting("Touch mode", "Касания", "Modo táctil", "ui_touchpad",
+            tr(new String[] {"Direct", "Touchpad"}, new String[] {"Прямые", "Тачпад"},
+               new String[] {"Directo", "Panel táctil"}), new int[] {0, 1}, 0, false,
             false);
-    private final Setting sSpeed = new Setting("Camera speed", "Скорость камеры", "ui_speed",
-            tr(new String[] {"Slow", "Normal", "Fast"}, new String[] {"Медленно", "Обычно", "Быстро"}),
+    private final Setting sSpeed = new Setting("Camera speed", "Скорость камеры", "Vel. cámara", "ui_speed",
+            tr(new String[] {"Slow", "Normal", "Fast"}, new String[] {"Медленно", "Обычно", "Быстро"},
+               new String[] {"Lenta", "Normal", "Rápida"}),
             new int[] {60, 100, 160}, 100, false, false);
-    private final Setting sScale = new Setting("Button size", "Размер кнопок", "ui_scale",
+    private final Setting sScale = new Setting("Button size", "Размер кнопок", "Tamaño botones", "ui_scale",
             new String[] {"80%", "100%", "120%", "140%"}, new int[] {80, 100, 120, 140}, 100, false, false);
-    private final Setting sAlpha = new Setting("Button opacity", "Видимость кнопок", "ui_alpha",
+    private final Setting sAlpha = new Setting("Button opacity", "Видимость кнопок", "Opacidad", "ui_alpha",
             new String[] {"40%", "60%", "80%", "100%"}, new int[] {40, 60, 80, 100}, 80, false, false);
-    private final Setting sLanguage = new Setting("Language", "\u042f\u0437\u044b\u043a", "locale", LANG_NAMES,
+    private final Setting sLanguage = new Setting("Language", "\u042f\u0437\u044b\u043a", "Idioma", "locale", LANG_NAMES,
             indices(LANG_CODES.length), 0, true, false);
 
     {
         sLanguage.codes = LANG_CODES;
     }
 
-    private final Setting sVibrate = new Setting("Vibration", "Вибрация", "ui_vibrate", OFF_ON, new int[] {0, 1}, 1,
+    private final Setting sVibrate = new Setting("Vibration", "Вибрация", "Vibración", "ui_vibrate", OFF_ON, new int[] {0, 1}, 1,
             false, false);
     // two columns in the panel: graphics, controls
     private final Setting[] graphics = {sQuality, sResolution, sSharpen, sFps, sGpuSync, sScreen, sShowFps};
@@ -290,29 +297,29 @@ public class SporeControls extends View {
         }
     }
 
-    static boolean ru() {
-        return "ru".equals(Locale.getDefault().getLanguage()) || "uk".equals(Locale.getDefault().getLanguage());
-    }
-
     private static String hintFor(Stage s) {
-        boolean ru = ru();
         switch (s) {
             case CELL:
-                return ru ? "Клетка: тап или веди пальцем — плыть, щипок — зум"
-                          : "Cell: tap or drag to swim, pinch to zoom";
+                return PortText.choose("Cell: tap or drag to swim, pinch to zoom",
+                        "Клетка: тап или веди пальцем — плыть, щипок — зум",
+                        "Célula: toca o arrastra para nadar; pellizca para acercar");
             case CREATURE:
-                return ru ? "Существо: тап — идти / действовать, палец — камера, стик — ходьба, 1–4 — способности"
-                          : "Creature: tap to walk / act, drag to turn the camera, stick to walk, 1-4 abilities";
+                return PortText.choose("Creature: tap to walk / act, drag to turn the camera, stick to walk, 1-4 abilities",
+                        "Существо: тап — идти / действовать, палец — камера, стик — ходьба, 1–4 — способности",
+                        "Criatura: toca para actuar; arrastra la cámara; palanca para caminar; 1–4 habilidades");
             case TRIBE:
             case CIV:
-                return ru ? "Тап — выбрать, удержание — приказ, палец — двигать карту, два пальца — поворот, «Выбор» — рамка"
-                          : "Tap to select, hold to order, drag to move the map, two fingers turn, Select for a box";
+                return PortText.choose("Tap to select, hold to order, drag to move the map, two fingers turn, Select for a box",
+                        "Тап — выбрать, удержание — приказ, палец — двигать карту, два пальца — поворот, «Выбор» — рамка",
+                        "Toca para elegir; mantén para ordenar; arrastra el mapa; dos dedos giran; Sel. para área");
             case SPACE:
-                return ru ? "Космос: стик — полёт, держи палец — лететь туда, ЛКМ — держать инструмент, два пальца — камера, +/− — высота"
-                          : "Space: stick flies, hold a finger to fly there, LMB to hold a tool, two fingers turn, +/- altitude";
+                return PortText.choose("Space: stick flies, hold a finger to fly there, LMB to hold a tool, two fingers turn, +/- altitude",
+                        "Космос: стик — полёт, держи палец — лететь туда, ЛКМ — держать инструмент, два пальца — камера, +/− — высота",
+                        "Espacio: palanca para volar; mantén un destino; Izq. usa herramientas; dos dedos giran; +/− altura");
             case EDITOR:
-                return ru ? "Редактор: тяни детали пальцем, два пальца — камера, щипок — зум, коснись детали и \u25b2/\u25bc — размер"
-                          : "Editor: drag parts, two fingers turn the camera, pinch to zoom, tap a part and \u25b2/\u25bc to resize it";
+                return PortText.choose("Editor: drag parts, two fingers turn the camera, pinch to zoom, tap a part and \u25b2/\u25bc to resize it",
+                        "Редактор: тяни детали пальцем, два пальца — камера, щипок — зум, коснись детали и \u25b2/\u25bc — размер",
+                        "Editor: arrastra piezas; dos dedos giran; pellizca para acercar; ▲/▼ cambia el tamaño");
             default:
                 return null;
         }
@@ -362,18 +369,18 @@ public class SporeControls extends View {
                 break;
             case TRIBE:
             case CIV:
-                actions.add(new Button(ru() ? "Приказ" : "Order", this::toggleRightTaps));
-                actions.add(new Button(ru() ? "Выбор" : "Select", this::armBox));
+                actions.add(new Button(PortText.choose("Order", "Приказ", "Orden"), this::toggleRightTaps));
+                actions.add(new Button(PortText.choose("Select", "Выбор", "Sel."), this::armBox));
                 break;
             case SPACE:  // tools on the number keys, altitude on +/- (main keyboard and keypad: whichever the game reads)
                 for (int k = 1; k <= 4; ++k) actions.add(keyButton(String.valueOf(k), KeyEvent.KEYCODE_0 + k));
                 actions.add(keysButton("+", KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD));
                 actions.add(keysButton("\u2212", KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT));
-                actions.add(new Button(ru() ? "ЛКМ" : "LMB", this::toggleHoldLeft));
+                actions.add(new Button(PortText.choose("LMB", "ЛКМ", "Izq."), this::toggleHoldLeft));
                 break;
             case EDITOR:
-                actions.add(new Button("Undo", SporeControls::undo));
-                actions.add(new Button("Redo", SporeControls::redo));
+                actions.add(new Button(PortText.choose("Undo", "Deshacer"), SporeControls::undo));
+                actions.add(new Button(PortText.choose("Redo", "Rehacer"), SporeControls::redo));
                 // the mouse wheel over a part resizes it: tap the part (the cursor stays there), then these
                 actions.add(new Button("\u25b2", () -> wheel(1)));
                 actions.add(new Button("\u25bc", () -> wheel(-1)));
@@ -482,8 +489,8 @@ public class SporeControls extends View {
             prefs.edit().putBoolean("stick3_" + stage.name(), show).apply();
             invalidate();
         }));
-        buttons.add(new Button("Stages", this::unlockStages));
-        buttons.add(new Button(ru() ? "Читы" : "Cheats", () -> console(0)));
+        buttons.add(new Button(PortText.choose("Stages", "Etapas"), this::unlockStages));
+        buttons.add(new Button(PortText.choose("Cheats", "Читы", "Trucos"), () -> console(0)));
         buttons.add(new Button("⌨", this::toggleKeyboard));
         buttons.add(new Button("⚙", () -> {
             panelOpen = true;
@@ -517,7 +524,8 @@ public class SporeControls extends View {
         handler.postDelayed(() -> SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_ENTER), 1400);
         handler.postDelayed(() -> SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_ENTER), 1550);
         console(2200);  // close it the same way
-        android.widget.Toast.makeText(getContext(), "All stages unlocked (cheat console: levels -unlock)",
+        android.widget.Toast.makeText(getContext(), PortText.choose("All stages unlocked (cheat console: levels -unlock)",
+                "Etapas desbloqueadas (consola: levels -unlock)"),
                 android.widget.Toast.LENGTH_LONG).show();
     }
 
@@ -977,8 +985,9 @@ public class SporeControls extends View {
     private void closePanel() {
         panelOpen = false;
         if (engineChanged) {
-            android.widget.Toast.makeText(getContext(), ru() ? "Настройки со * применятся после перезапуска игры"
-                    : "Restart the game to apply the * settings", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(getContext(), PortText.choose("Restart the game to apply the * settings",
+                    "Настройки со * применятся после перезапуска игры",
+                    "Reinicia el juego para aplicar los ajustes con *"), android.widget.Toast.LENGTH_LONG).show();
         }
         invalidate();
     }
@@ -1065,9 +1074,9 @@ public class SporeControls extends View {
         float w = getWidth(), h = getHeight(), sc = scale();
         out.add(new Object[] {"handle", handleFx * w, handleFy * h, 22 * density * sc, "☰"});
         out.add(new Object[] {"stick", layX("stick", SporeStick.STICK_X) * w, layY("stick", SporeStick.STICK_Y) * h,
-                62 * density * sc, ru() ? "Стик" : "Stick"});
+                62 * density * sc, PortText.choose("Stick", "Стик", "Palanca")});
         out.add(new Object[] {"jump", layX("jump", SporeStick.JUMP_X) * w, layY("jump", SporeStick.JUMP_Y) * h,
-                36 * density * sc, ru() ? "Прыжок" : "Jump"});
+                36 * density * sc, PortText.choose("Jump", "Прыжок", "Salto")});
         out.add(new Object[] {"fps", layX("fps", fpsDefX()) * w, layY("fps", fpsDefY()) * h, 24 * density, "FPS"});
         for (int i = 0; i < SLOT_IDS.length; ++i) {
             String label = i < actions.size() ? actions.get(i).label : String.valueOf(i + 1);
@@ -1143,7 +1152,7 @@ public class SporeControls extends View {
         }
         // the bar: what to do, Done and Reset
         float bw = 130 * density, bh = 40 * density, top = 12 * density, gap = 10 * density;
-        String title = ru() ? "Перетаскивайте кнопки" : "Drag the controls";
+        String title = PortText.choose("Drag the controls", "Перетаскивайте кнопки", "Arrastra los controles");
         text.setTextSize(15 * density);
         float tw = text.measureText(title) + 30 * density;
         float total = tw + 2 * (bw + gap), left = (getWidth() - total) / 2;
@@ -1159,8 +1168,8 @@ public class SporeControls extends View {
         c.drawRoundRect(editDone, 12 * density, 12 * density, fill);
         text.setColor(Color.WHITE);
         c.drawText(title, t.centerX(), t.centerY() + 5 * density, text);
-        c.drawText(ru() ? "Сброс" : "Reset", editReset.centerX(), editReset.centerY() + 5 * density, text);
-        c.drawText(ru() ? "Готово" : "Done", editDone.centerX(), editDone.centerY() + 5 * density, text);
+        c.drawText(PortText.choose("Reset", "Сброс", "Restabl."), editReset.centerX(), editReset.centerY() + 5 * density, text);
+        c.drawText(PortText.choose("Done", "Готово", "Listo"), editDone.centerX(), editDone.centerY() + 5 * density, text);
         text.setTextSize(14 * density);
     }
 
@@ -1334,9 +1343,9 @@ public class SporeControls extends View {
             float x = layX(SLOT_IDS[i], SLOT_DEFAULTS[i][0]) * getWidth();
             float y = layY(SLOT_IDS[i], SLOT_DEFAULTS[i][1]) * getHeight();
             b.rect.set(x - r, y - r, x + r, y + r);
-            boolean on = ((b.label.equals("Order") || b.label.equals("Приказ")) && rightTaps)
-                    || ((b.label.equals("Select") || b.label.equals("Выбор")) && boxArmed)
-                    || ((b.label.equals("LMB") || b.label.equals("ЛКМ")) && holdLeft);
+            boolean on = (b.label.equals(PortText.choose("Order", "Приказ", "Orden")) && rightTaps)
+                    || (b.label.equals(PortText.choose("Select", "Выбор", "Sel.")) && boxArmed)
+                    || (b.label.equals(PortText.choose("LMB", "ЛКМ", "Izq.")) && holdLeft);
             fill.setStyle(Paint.Style.FILL);
             fill.setColor(alphaOf(on ? 0xd0ffb03a : 0x900a1a2a));
             c.drawOval(b.rect, fill);
@@ -1376,10 +1385,11 @@ public class SporeControls extends View {
         text.setTextAlign(Paint.Align.LEFT);
         text.setColor(Color.WHITE);
         text.setTextSize(19 * d);
-        c.drawText(ru() ? "Настройки" : "Settings", left + pad, top + 30 * d, text);
+        c.drawText(PortText.choose("Settings", "Настройки", "Ajustes"), left + pad, top + 30 * d, text);
         text.setTextSize(11 * d);
         text.setColor(0xff8aa8b8);
-        c.drawText(SetupActivity.CREDIT + (ru() ? "   ·   * — после перезапуска" : "   ·   * = after restart"),
+        c.drawText(SetupActivity.CREDIT + PortText.choose("   ·   * = after restart",
+                "   ·   * — после перезапуска", "   ·   * = al reiniciar"),
                 left + pad, top + 47 * d, text);
         float cs = 34 * d;
         panelClose.set(left + w - pad - cs, top + 12 * d, left + w - pad, top + 12 * d + cs);
@@ -1390,7 +1400,7 @@ public class SporeControls extends View {
         text.setTextSize(18 * d);
         c.drawText("×", panelClose.centerX(), panelClose.centerY() + 6 * d, text);
         float colW = (w - pad * 3) / 2;
-        String[] titles = {ru() ? "ГРАФИКА" : "GRAPHICS", ru() ? "УПРАВЛЕНИЕ" : "CONTROLS"};
+        String[] titles = {PortText.choose("GRAPHICS", "ГРАФИКА", "GRÁFICOS"), PortText.choose("CONTROLS", "УПРАВЛЕНИЕ", "CONTROLES")};
         Setting[][] cols = {graphics, controlsSettings};
         for (int col = 0; col < 2; ++col) {
             float cx = left + pad + col * (colW + pad), y = top + header;
@@ -1440,10 +1450,10 @@ public class SporeControls extends View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(Color.WHITE);
         text.setTextSize(14 * d);
-        c.drawText(ru() ? "Раскладка" : "Layout", panelLayout.centerX(), panelLayout.centerY() + 5 * d, text);
+        c.drawText(PortText.choose("Layout", "Раскладка", "Posición"), panelLayout.centerX(), panelLayout.centerY() + 5 * d, text);
         c.drawText("Patreon", panelSupport.centerX(), panelSupport.centerY() + 5 * d, text);
         c.drawText("GitHub", panelGitHub.centerX(), panelGitHub.centerY() + 5 * d, text);
-        c.drawText(ru() ? "Закрыть" : "Close", closeBig.centerX(), closeBig.centerY() + 5 * d, text);
+        c.drawText(PortText.choose("Close", "Закрыть", "Cerrar"), closeBig.centerX(), closeBig.centerY() + 5 * d, text);
         panelCloseBig.set(closeBig);
     }
 
