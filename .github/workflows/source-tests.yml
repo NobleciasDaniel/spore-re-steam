@@ -13,7 +13,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # Hosted ARM64 jobs repeatedly expired without a runner. Apple Silicon
+        # validation remains local; retain hosted macOS coverage on Intel.
+        os: [ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
