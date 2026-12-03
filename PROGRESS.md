@@ -152,3 +152,8 @@
   Its synthetic tests are separate from the earlier successful real acquisitions.
 - Final local source suite after cached-client automation: 108 tests passed in
   16.370 seconds; independent review and `git diff --check` passed.
+- Source CI run 47171686896 at `b6455a5` passed both Ubuntu and macOS Intel with
+  the final source changes. Private game inputs and generated objects stayed local.
+- A bounded read-only AVF check found only protected VMs/Microdroid exposed on the
+  current phone. No ordinary Linux Steam host was established; no VM, root access,
+  system modification or community runtime installer was attempted.

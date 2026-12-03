@@ -202,3 +202,22 @@ Required proofs remain: reviewed acquisition/launcher behavior, a synthetic
 authentic-client test on the target, untouched Steam Spore startup, then an
 explicit account of which components remain dynamically translated versus
 statically recompiled. Any proposed hybrid must be reported as such.
+
+## Physical Samsung host check
+
+Subsequent read-only checks on the authorized SM-S948B found Android's
+virtualization-framework feature and an accessible `/apex/com.android.virt/bin/vm`.
+Its `info` command reports only protected VMs, the Gunyah hypervisor, no assignable
+devices and Microdroid as the only available OS. `/dev/kvm` was absent. No VM was
+launched, privilege changed, distribution downloaded or authentication attempted.
+These observations establish neither an ordinary Linux guest route for the
+Steam client nor impossibility of every future supported host configuration.
+
+The consulted Android 17 [custom-VM procedure](https://android.googlesource.com/platform/packages/modules/Virtualization/+/refs/tags/android-17.0.0_r1/docs/custom_vm.md)
+requires root for its headless development route. That is not an available
+unmodified-phone workflow in this project. Microdroid is a specialized Android
+payload environment, not evidence of a ready desktop Linux Steam host.
+[Microdroid architecture](https://source.android.com/docs/core/virtualization/microdroid).
+Actual game-code ARM64 object compilation and native Vulkan initialization have
+meanwhile succeeded, as recorded in TEST_RESULTS.md; genuine client integration
+remains a separate unsolved requirement.

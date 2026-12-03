@@ -145,3 +145,9 @@ unrelated-process survival, literal pinned recipes, DEVNULL/no-prompt arguments,
 private/sealed/new-path guards and credential-free receipts. Those tests do not
 constitute another live authentication or download. Existing interactive modes
 continue to require the owner's own Terminal.
+
+Final source revision `b6455a5` passed both hosted jobs in
+[run 47171686896](https://github.com/NobleciasDaniel/spore-re-steam/actions/runs/47171686896).
+The later AVF feasibility checks were read-only: they exposed protected
+VM/Microdroid capabilities but did not start a Linux guest or establish a Steam
+host. See STEAM_RUNTIME_OPTIONS.md for the measured limits.
