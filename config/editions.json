@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "gog-collection-3.1.0.22",
+      "executable": "SporebinEP1/SporeApp.exe",
+      "sha256": "dc04aee5a3debc3f1ad4c1a937460e99a29b9bd3bc285008be83615dd5e59a37",
+      "configuration": "tools/recomp/game.py",
+      "status": "upstream-target-unverified-locally"
+    }
+  ],
+  "steam_app_ids": {"17390": "Spore", "17440": "Creepy & Cute", "24720": "Galactic Adventures"},
+  "steam_runtime_status": "unsupported-pending-executable-analysis"
+}

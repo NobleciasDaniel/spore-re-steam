@@ -36,6 +36,23 @@ The exporter uses Ghidra's documented [GhidraScript](https://ghidra.re/ghidra_do
 
 ## Connecting to recompilation
 
+The managed default-profile workflow is:
+
+```sh
+export SPORERE_EXE=/absolute/private/SporebinEP1/SporeApp.exe
+export SPORERE_FUNCTIONS_CSV=/absolute/private/functions.csv
+.venv/bin/python scripts/recompile-game.py --output /absolute/private/recomp/all
+.venv/bin/python scripts/recompile-game.py --output /absolute/private/recomp/all --check
+```
+
+It verifies the default image hash and four-column CSV, generates supplementary
+entries privately, merges optional `SPORERE_EXTRA_FUNCTIONS` without modifying
+the original, and records exact source/input/output hashes in `provenance.json`.
+Existing outputs are never overwritten. Use a new output directory after changing
+inputs or generator sources. `scripts/build-native.sh` requires a matching
+provenance check before compilation. This checks identity, not analysis coverage
+or gameplay. Generation failures keep private logs for diagnosis.
+
 Keep the output outside `re/`. Select a configuration that explicitly points `FUNCTIONS_CSV` and `EXTRA_FUNCTIONS` to private files, together with the exact matching image. Upstream supports `RECOMP_CONFIG` and `--config`; supplementary-entry generation reads `RECOMP_CONFIG`. The fork's guarded default configuration must continue rejecting unverified executable hashes.
 
 For an independently validated private profile, the upstream tools have this form:
